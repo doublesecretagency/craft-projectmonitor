@@ -353,7 +353,7 @@ class Project extends Element
             new SecurityStringField([
                 'attribute' => 'securityString',
                 'label' => Craft::t('project-monitor', 'Security String'),
-                'instructions' => Craft::t('project-monitor', 'Must match the security string set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECT_MONITOR_SECURITY_STRING.'),
+                'instructions' => Craft::t('project-monitor', 'Must match the security string set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECTMONITOR_SECURITYSTRING.'),
                 'class' => 'code',
                 'uid' => Projects::LAYOUT_UIDS['securityString'],
             ]),

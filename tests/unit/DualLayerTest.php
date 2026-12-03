@@ -308,8 +308,8 @@ class DualLayerTest extends TestCase
 
         $native = $this->code('src/native/Settings.php');
 
-        $this->assertSame(['securityString' => '$PROJECT_MONITOR_SECURITY_STRING', 'replyToProjectMonitorPings' => true, 'pluginName' => null], $classic);
-        $this->assertStringContainsString("public ?string \$securityString = '\$PROJECT_MONITOR_SECURITY_STRING';", $native);
+        $this->assertSame(['securityString' => '$PROJECTMONITOR_SECURITYSTRING', 'replyToProjectMonitorPings' => true, 'pluginName' => null], $classic);
+        $this->assertStringContainsString("public ?string \$securityString = '\$PROJECTMONITOR_SECURITYSTRING';", $native);
         $this->assertStringContainsString('public bool $replyToProjectMonitorPings = true;', $native);
         $this->assertStringContainsString('public ?string $pluginName = null;', $native);
     }

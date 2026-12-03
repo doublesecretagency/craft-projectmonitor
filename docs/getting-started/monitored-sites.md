@@ -29,10 +29,10 @@ We highly recommend giving each site its own unique string. If one string is eve
 On the monitored site, add the string to your `.env` file:
 
 ```sh
-PROJECT_MONITOR_SECURITY_STRING="paste-your-string-here"
+PROJECTMONITOR_SECURITYSTRING="paste-your-string-here"
 ```
 
-By default, the **Security String** setting already points to `$PROJECT_MONITOR_SECURITY_STRING`. Once the value is in your `.env` file, there's nothing else to configure.
+By default, the **Security String** setting already points to `$PROJECTMONITOR_SECURITYSTRING`. Once the value is in your `.env` file, there's nothing else to configure.
 
 :::warning Keep it out of version control
 The `.env` file should never be committed. Treat the security string like any other password.

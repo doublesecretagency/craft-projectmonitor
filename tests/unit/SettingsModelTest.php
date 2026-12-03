@@ -59,7 +59,7 @@ class SettingsModelTest extends TestCase
         $defaults = (new ReflectionClass(Settings::class))->getDefaultProperties();
 
         // The env var reference, so the real string lives in .env
-        $this->assertSame('$PROJECT_MONITOR_SECURITY_STRING', $defaults['securityString']);
+        $this->assertSame('$PROJECTMONITOR_SECURITYSTRING', $defaults['securityString']);
         $this->assertTrue($defaults['replyToProjectMonitorPings']);
         $this->assertNull($defaults['pluginName']);
     }
@@ -131,7 +131,7 @@ class SettingsModelTest extends TestCase
 
     public function testBothPagesExplainTheEnvVar(): void
     {
-        $message = 'Pings must carry this string to get an answer. Set it to an environment variable, like `$PROJECT_MONITOR_SECURITY_STRING`, and keep the value in your .env file.';
+        $message = 'Pings must carry this string to get an answer. Set it to an environment variable, like `$PROJECTMONITOR_SECURITYSTRING`, and keep the value in your .env file.';
 
         $this->assertStringContainsString($message, Source::raw('src/templates/_classic/settings.twig'));
         $this->assertStringContainsString($message, Source::raw('src/native/SettingsUi.php'));

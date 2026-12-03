@@ -26,7 +26,7 @@ class Settings extends PluginSettings
     /**
      * @var string|null This site's security string, or the env var which holds it.
      */
-    public ?string $securityString = '$PROJECT_MONITOR_SECURITY_STRING';
+    public ?string $securityString = '$PROJECTMONITOR_SECURITYSTRING';
 
     /**
      * @var bool Whether this site answers pings.

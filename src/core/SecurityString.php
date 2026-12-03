@@ -75,7 +75,7 @@ class SecurityString
     /**
      * Get the usable value of an env-aware security string setting.
      *
-     * An unset env var comes back as its own name, like "$PROJECT_MONITOR_SECURITY_STRING".
+     * An unset env var comes back as its own name, like "$PROJECTMONITOR_SECURITYSTRING".
      *
      * @param string|null $raw The setting as entered.
      * @param string|null $parsed The setting after env vars were parsed.

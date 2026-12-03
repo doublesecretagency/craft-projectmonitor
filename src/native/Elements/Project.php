@@ -233,7 +233,7 @@ class Project extends Element
                     new SecurityStringField([
                         'attribute' => 'securityString',
                         'label' => t('Security String', category: 'project-monitor'),
-                        'instructions' => t('Must match the security string set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECT_MONITOR_SECURITY_STRING.', category: 'project-monitor'),
+                        'instructions' => t('Must match the security string set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECTMONITOR_SECURITYSTRING.', category: 'project-monitor'),
                         'uid' => Projects::LAYOUT_UIDS['securityString'],
                     ]),
                 ),

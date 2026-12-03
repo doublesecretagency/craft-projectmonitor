@@ -61,7 +61,7 @@ class SettingsUi
                 Field::make(
                     t('Security String', category: 'project-monitor'),
                     Text::make('securityString')->monospace()->autocomplete(false)
-                )->instructions(t('Pings must carry this string to get an answer. Set it to an environment variable, like `$PROJECT_MONITOR_SECURITY_STRING`, and keep the value in your .env file.', category: 'project-monitor'))
+                )->instructions(t('Pings must carry this string to get an answer. Set it to an environment variable, like `$PROJECTMONITOR_SECURITYSTRING`, and keep the value in your .env file.', category: 'project-monitor'))
             ),
             $this->field(
                 'replyToProjectMonitorPings',

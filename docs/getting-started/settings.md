@@ -13,17 +13,17 @@ Both editions share the same settings.
 ## Security String
 
 ```php
-'securityString' => '$PROJECT_MONITOR_SECURITY_STRING',
+'securityString' => '$PROJECTMONITOR_SECURITYSTRING',
 ```
 
-_string_ - Defaults to `'$PROJECT_MONITOR_SECURITY_STRING'`.
+_string_ - Defaults to `'$PROJECTMONITOR_SECURITYSTRING'`.
 
 Pings must carry this string to get an answer. It must be **at least 16 characters**, using only **lowercase letters and digits**.
 
 We highly recommend leaving this set to the environment variable, and keeping the actual value in your `.env` file:
 
 ```sh
-PROJECT_MONITOR_SECURITY_STRING="paste-your-string-here"
+PROJECTMONITOR_SECURITYSTRING="paste-your-string-here"
 ```
 
 Learn more about [setting up monitored sites...](/getting-started/monitored-sites)
@@ -70,7 +70,7 @@ It might look something like this...
 return [
 
     // Ping security (keep the value in .env)
-    'securityString' => '$PROJECT_MONITOR_SECURITY_STRING',
+    'securityString' => '$PROJECTMONITOR_SECURITYSTRING',
 
     // Whether to answer pings at all
     'replyToProjectMonitorPings' => true,

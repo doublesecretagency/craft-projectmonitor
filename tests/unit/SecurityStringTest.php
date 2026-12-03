@@ -66,14 +66,14 @@ class SecurityStringTest extends TestCase
     public function testAnUnsetEnvVarResolvesToNothing(): void
     {
         // Craft hands back "$NAME" unchanged when the env var doesn't exist.
-        $this->assertNull(SecurityString::resolve('$PROJECT_MONITOR_SECURITY_STRING', '$PROJECT_MONITOR_SECURITY_STRING'));
-        $this->assertNull(SecurityString::resolve('$PROJECT_MONITOR_SECURITY_STRING', null));
+        $this->assertNull(SecurityString::resolve('$PROJECTMONITOR_SECURITYSTRING', '$PROJECTMONITOR_SECURITYSTRING'));
+        $this->assertNull(SecurityString::resolve('$PROJECTMONITOR_SECURITYSTRING', null));
         $this->assertNull(SecurityString::resolve('', ''));
     }
 
     public function testASetEnvVarOrLiteralResolvesToItsValue(): void
     {
-        $this->assertSame('abc123', SecurityString::resolve('$PROJECT_MONITOR_SECURITY_STRING', 'abc123'));
+        $this->assertSame('abc123', SecurityString::resolve('$PROJECTMONITOR_SECURITYSTRING', 'abc123'));
         $this->assertSame('abc123', SecurityString::resolve('abc123', 'abc123'));
         $this->assertSame('abc123', SecurityString::resolve('abc123', ' abc123 '));
     }
