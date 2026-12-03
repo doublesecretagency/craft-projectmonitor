@@ -1,0 +1,22 @@
+/* https://github.com/vuejs/vitepress/blob/main/src/client/theme-default/styles/vars.css */
+
+/* Override default styles */
+:root {
+    --vp-c-brand-1: #1f4e8c;
+    --vp-c-brand-2: #2f6fc0;
+}
+
+/* Lighter blues for dark mode, the navy is too dark to read on a dark background */
+.dark {
+    --vp-c-brand-1: #7fb0ee;
+    --vp-c-brand-2: #a3c6f3;
+}
+
+/* Additional styles */
+img.dropshadow {
+    border-style: solid;
+    border-width: 1px;
+    border-color: #edf2f7;
+    border-radius: 0.30rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}

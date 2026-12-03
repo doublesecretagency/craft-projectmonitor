@@ -1,0 +1,279 @@
+<?php
+/**
+ * Project Monitor plugin for Craft CMS
+ *
+ * Keep an eye on the health of your Craft projects.
+ *
+ * @author    Double Secret Agency
+ * @link      https://plugins.doublesecretagency.com/
+ * @copyright Copyright (c) 2026 Double Secret Agency
+ */
+
+declare(strict_types=1);
+
+namespace doublesecretagency\projectmonitor;
+
+use CraftCms\Cms\Cms;
+use CraftCms\Cms\Cp\Data\NavItem;
+use CraftCms\Cms\Plugin\Plugin;
+use CraftCms\Cms\Support\Env;
+use CraftCms\Cms\Support\Facades\Sites;
+use CraftCms\Cms\Ui\Ui;
+use CraftCms\Cms\Ui\UiContext;
+use CraftCms\Cms\User\Data\Permission;
+use doublesecretagency\projectmonitor\core\Monitor;
+use doublesecretagency\projectmonitor\core\Releases;
+use doublesecretagency\projectmonitor\core\SecurityString;
+use doublesecretagency\projectmonitor\elements\Project;
+use doublesecretagency\projectmonitor\native\DbStore;
+use doublesecretagency\projectmonitor\native\PingProject;
+use doublesecretagency\projectmonitor\native\Settings;
+use doublesecretagency\projectmonitor\native\SettingsUi;
+use GuzzleHttp\Client;
+use Illuminate\Support\Facades\Cache;
+
+use function CraftCms\Cms\action_url;
+use function CraftCms\Cms\cp_url;
+use function CraftCms\Cms\t;
+
+/**
+ * Project Monitor, for Craft 6.
+ *
+ * Uses only the native Craft 6 API, never the Yii adapter.
+ *
+ * @since 1.0.0
+ *
+ * @method Settings getSettings()
+ */
+class ProjectMonitor extends Plugin
+{
+
+    /**
+     * @var string Free edition, which answers pings.
+     */
+    public const string EDITION_LITE = 'lite';
+
+    /**
+     * @var string Paid edition, which also monitors projects.
+     */
+    public const string EDITION_PRO = 'pro';
+
+    /**
+     * @var string Permission to add, edit and delete projects.
+     */
+    public const string PERMISSION_MANAGE = 'project-monitor-manageProjects';
+
+    /**
+     * @inheritdoc
+     */
+    public string $schemaVersion = '1.0.0';
+
+    /**
+     * @inheritdoc
+     */
+    public bool $hasCpSettings = true;
+
+    /**
+     * @inheritdoc
+     */
+    protected array $elementTypes = [
+        Project::class,
+    ];
+
+    /**
+     * @inheritdoc
+     */
+    protected array $scripts = [
+        __DIR__.'/../templates/_assets/generate-native.js' => 'generate.js',
+    ];
+
+    /**
+     * @var Monitor|null The monitor service, once loaded.
+     */
+    private ?Monitor $monitor = null;
+
+    /**
+     * @inheritdoc
+     */
+    public static function editions(): array
+    {
+        return [
+            self::EDITION_LITE,
+            self::EDITION_PRO,
+        ];
+    }
+
+    /**
+     * Point at `src/`, which holds the templates and translations.
+     *
+     * The class itself lives in `src/native/`. Routes and migrations resolve from the parent folder.
+     *
+     * @return string
+     */
+    public function getBasePath(): string
+    {
+        return dirname(__DIR__);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function boot(): void
+    {
+        // Only Pro has a CP section
+        $this->hasCpSection = $this->isPro();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function getCpNavItem(): NavItem|array|null
+    {
+        // If not Pro, bail
+        if (!$this->isPro()) {
+            return null;
+        }
+
+        // Get the nav item, with the chosen name
+        $item = (new NavItem())
+            ->label($this->getDisplayName())
+            ->href($this->handle)
+            ->icon('tower-broadcast');
+
+        // If the user can manage projects, link both screens
+        if (Project::currentUserCanManage()) {
+            $item->subnav([
+                'monitor'  => (new NavItem())->label(t('Monitor', category: 'project-monitor'))->href($this->handle),
+                'projects' => (new NavItem())->label(t('Projects', category: 'project-monitor'))->href("{$this->handle}/projects"),
+            ]);
+        }
+
+        // Return the nav item
+        return $item;
+    }
+
+    // ========================================================================= //
+
+    /**
+     * Whether the Pro edition is active.
+     *
+     * @return bool
+     */
+    public function isPro(): bool
+    {
+        return $this->is(self::EDITION_PRO);
+    }
+
+    /**
+     * Get the name shown in the CP, which may be overridden by the `pluginName` setting.
+     *
+     * @return string
+     */
+    public function getDisplayName(): string
+    {
+        // Get the chosen name
+        $name = trim((string) $this->getSettings()->pluginName);
+
+        // Return the chosen name, or the default
+        return ('' !== $name ? $name : t('Project Monitor', category: 'project-monitor'));
+    }
+
+    /**
+     * Get this site's own security string, with any env var parsed.
+     *
+     * @return string|null
+     */
+    public function getOwnSecurityString(): ?string
+    {
+        // Get the raw setting
+        $raw = $this->getSettings()->securityString;
+
+        // Return the usable value
+        return SecurityString::resolve($raw, Env::parse($raw));
+    }
+
+    /**
+     * Get the monitor service.
+     *
+     * @return Monitor
+     */
+    public function getMonitor(): Monitor
+    {
+        return $this->monitor ??= new Monitor(
+            new DbStore(),
+            static function (int $pingId): void {
+                // Queue the ping
+                PingProject::dispatch($pingId);
+            },
+            fn () => $this->getOwnSecurityString(),
+            static fn () => new Client(),
+            new Releases(
+                static fn () => new Client(),
+                static fn (string $key) => Cache::get($key),
+                static fn (string $key, array $value, int $ttl) => Cache::put($key, $value, $ttl),
+            ),
+        );
+    }
+
+    /**
+     * Get the CP URLs the monitor screen calls.
+     *
+     * @return array
+     */
+    public function getMonitorUrls(): array
+    {
+        return [
+            'ping'     => cp_url('project-monitor/ping'),
+            'pingAll'  => cp_url('project-monitor/ping-all'),
+            'status'   => cp_url('project-monitor/status'),
+            'runQueue' => (Cms::config()->runQueueAutomatically ? action_url('queue/run') : null),
+        ];
+    }
+
+    // ========================================================================= //
+
+    /**
+     * @inheritdoc
+     */
+    protected static function createSettings(): Settings
+    {
+        return new Settings();
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function settingsUi(UiContext $context = new UiContext()): ?Ui
+    {
+        return (new SettingsUi($this->getSettings()))->make($context);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function getPermissions(): array
+    {
+        // If not Pro, there's nothing to manage
+        if (!$this->isPro()) {
+            return [];
+        }
+
+        // Return the permissions
+        return [
+            new Permission(self::PERMISSION_MANAGE, t('Manage projects', category: 'project-monitor')),
+        ];
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function afterInstall(): void
+    {
+        // Get the primary site
+        $site = Sites::getPrimarySite();
+
+        // Add this site as the first project
+        $this->getMonitor()->addSelf(Cms::systemName(), $site->getBaseUrl());
+    }
+
+}

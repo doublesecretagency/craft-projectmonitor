@@ -1,0 +1,32 @@
+{#
+ # Plugin settings, on Craft 4 and 5. Craft 6 builds its own settings page in PHP.
+ #}
+{% import '_includes/forms' as forms %}
+
+{% macro configWarning(setting, overrides) -%}
+    {% if setting in overrides %}
+        {{ 'This is being overridden by the `{setting}` config setting.'|t('app', {setting: setting})|md(inlineOnly=true)|raw }}
+    {% endif %}
+{%- endmacro %}
+
+{{ forms.autosuggestField({
+    label: 'Security String'|t('project-monitor'),
+    instructions: 'Pings must carry this string to get an answer. Set it to an environment variable, like `$PROJECT_MONITOR_SECURITY_STRING`, and keep the value in your .env file.'|t('project-monitor'),
+    id: 'securityString',
+    name: 'securityString',
+    value: settings.securityString,
+    suggestEnvVars: true,
+    class: 'code',
+    warning: _self.configWarning('securityString', overrides),
+    disabled: 'securityString' in overrides,
+}) }}
+
+{{ forms.lightswitchField({
+    label: 'Answer pings'|t('project-monitor'),
+    instructions: 'Turn this off to stop sending this site’s health report to Project Monitor.'|t('project-monitor'),
+    id: 'replyToProjectMonitorPings',
+    name: 'replyToProjectMonitorPings',
+    on: settings.replyToProjectMonitorPings,
+    warning: _self.configWarning('replyToProjectMonitorPings', overrides),
+    disabled: 'replyToProjectMonitorPings' in overrides,
+}) }}

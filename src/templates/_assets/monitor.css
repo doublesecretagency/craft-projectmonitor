@@ -1,0 +1,573 @@
+/* Shared by Craft 4, 5 and 6. Every CP variable has a fallback, since Craft 6 renamed some. */
+
+/* Buttons beside the page title */
+.pm-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+/* Message above the list when something goes wrong */
+.pm-notice {
+    margin-block: 0 14px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+/* On Craft 4 and 5, drop the content pane's white box, so each project sits on the page */
+.content-pane:has(> .pm-list) {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* One project after another */
+.pm-list {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Stacked flush, sharing one edge */
+.pm-project + .pm-project {
+    margin-top: 1px;
+}
+
+.pm-project {
+    box-shadow:
+        0 0 0 1px rgba(15, 23, 42, .1),
+        0 1px 2px rgba(15, 23, 42, .06);
+}
+
+/* A satin aluminum plate: name, LEDs, last check, Ping and the details toggle */
+.pm-bar {
+    display: grid;
+    grid-template-columns: minmax(140px, 220px) 1fr auto auto auto;
+    align-items: center;
+    gap: 10px 24px;
+    padding: 10px 12px 10px 20px;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        linear-gradient(180deg, #f4f6f8 0%, #e3e7eb 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+
+.pm-name {
+    overflow: hidden;
+    color: #1f2937;
+    font-size: 15px;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pm-name a {
+    color: inherit;
+}
+
+.pm-name a:hover {
+    text-decoration: underline;
+}
+
+.pm-checked {
+    color: #4b5563;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* A white Ping button on the plate */
+.pm-bar .pm-ping-slot > .btn {
+    background: #fff;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, .1), 0 1px 1px rgba(15, 23, 42, .05);
+}
+
+.pm-bar .pm-ping-slot > .btn:not(:disabled):hover {
+    background: var(--gray-050, #f3f7fc);
+}
+
+/* Chevron which opens the details, pointing left when closed and down when open */
+.pm-expand {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    cursor: pointer;
+}
+
+.pm-expand::before {
+    content: "";
+    display: block;
+    width: 10px;
+    height: 10px;
+    margin: auto;
+    border-block-end: 2.5px solid #4b5563;
+    border-inline-end: 2.5px solid #4b5563;
+    transform: translateX(2px) rotate(135deg);
+    transition: transform .2s ease-out;
+}
+
+.pm-expand[aria-expanded="true"]::before {
+    transform: translateY(-2px) rotate(45deg);
+}
+
+.pm-expand:hover {
+    background: rgba(15, 23, 42, .06);
+}
+
+/* On narrow screens, the LEDs get their own line */
+@media (max-width: 900px) {
+    .pm-bar {
+        grid-template-columns: 1fr auto auto auto;
+    }
+
+    .pm-leds {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
+
+/* Red text for errors and anything critical, over 5:1 on white */
+.pm-critical {
+    color: #b91c1c;
+}
+
+/* Secondary text, over 5:1 on white */
+.pm-light {
+    color: var(--light-text-color, #596673);
+}
+
+/* Values carried over from an older ping */
+.pm-stale {
+    color: var(--light-text-color, #596673);
+}
+
+/* Pinging, with dots which pulse in shade only */
+.pm-pinging {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.pm-dots {
+    display: inline-flex;
+    gap: 4px;
+}
+
+/* Wait 750ms before showing the dots, so a quick ping never flashes them */
+.pm-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gray-300, #cdd8e4);
+    opacity: 0;
+    animation:
+        pm-appear 0s 0.75s forwards,
+        pm-pulse 1.2s 0.75s infinite ease-in-out;
+}
+
+.pm-dots span:nth-child(2) {
+    animation-delay: 0.75s, 0.9s;
+}
+
+.pm-dots span:nth-child(3) {
+    animation-delay: 0.75s, 1.05s;
+}
+
+@keyframes pm-appear {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pm-pulse {
+    0%, 60%, 100% {
+        background: var(--gray-300, #cdd8e4);
+    }
+    30% {
+        background: var(--gray-600, #596673);
+    }
+}
+
+/* Ping button, swapped for a spinner of the same size while pinging */
+.pm-ping-slot {
+    display: inline-grid;
+    place-items: center;
+}
+
+.pm-ping-slot > * {
+    grid-area: 1 / 1;
+}
+
+.pm-ping-slot > .btn {
+    width: max-content;
+}
+
+.pm-spinner {
+    display: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--gray-200, #dfe5ec);
+    border-block-start-color: var(--gray-600, #596673);
+    border-radius: 50%;
+    animation: pm-spin 0.7s linear infinite;
+}
+
+.pm-busy > .btn {
+    visibility: hidden;
+}
+
+.pm-busy > .pm-spinner {
+    display: block;
+}
+
+@keyframes pm-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pm-spinner {
+        animation-duration: 2s;
+    }
+}
+
+/* Details, under the plate */
+.pm-details {
+    padding: 18px 20px;
+    border-block-start: 1px solid rgba(15, 23, 42, .08);
+    background: var(--white, #fff);
+}
+
+.pm-panel {
+    max-width: 1040px;
+}
+
+.pm-panel p {
+    margin: 0 0 12px;
+}
+
+/* Notes across the top of the panel */
+.pm-callout {
+    margin-block-end: 14px !important;
+    padding: 9px 12px;
+    border-inline-start: 3px solid var(--gray-300, #cdd8e4);
+    border-radius: 4px;
+    background: var(--gray-050, #f3f7fc);
+}
+
+.pm-callout-update {
+    border-inline-start-color: #2563eb;
+    background: #eff5ff;
+    color: #1e40af;
+}
+
+.pm-callout-error {
+    border-inline-start-color: #b91c1c;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.pm-callout-heading {
+    display: block;
+    font-weight: 600;
+}
+
+.pm-callout-heading + code {
+    display: block;
+    margin-block-start: 4px;
+}
+
+.pm-callout code {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* Plugins beside the queue and report facts */
+.pm-panel-body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 40px;
+}
+
+.pm-panel-main {
+    flex: 1 1 480px;
+    min-width: 0;
+}
+
+.pm-panel-side {
+    flex: 0 1 220px;
+}
+
+.pm-panel-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 6px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.pm-panel-side .pm-panel-heading:not(:first-child) {
+    margin-block-start: 18px;
+}
+
+/* Plugin list */
+.pm-plugins {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.pm-plugins.pm-plugins th,
+.pm-plugins.pm-plugins td {
+    padding: 9px 16px 9px 0;
+    border-block-start: 1px solid var(--gray-100, #e4e9ef);
+    background: none;
+    font-weight: normal;
+    text-align: start;
+    vertical-align: middle;
+}
+
+/* Tinted rows that go white on hover */
+.pm-plugins.pm-plugins tbody tr > * {
+    background: var(--gray-050, #f3f7fc);
+}
+
+.pm-plugins.pm-plugins tbody tr:hover > * {
+    background: var(--white, #fff);
+}
+
+/* Craft boxed off from the plugins below it */
+.pm-plugins.pm-plugins .pm-craft-row > * {
+    border-block: 1px solid #97a3af;
+}
+
+.pm-plugins.pm-plugins .pm-craft-row > :first-child {
+    border-inline-start: 1px solid #97a3af;
+}
+
+.pm-plugins.pm-plugins .pm-craft-row > :last-child {
+    border-inline-end: 1px solid #97a3af;
+}
+
+/* Inset from the tint's edges */
+.pm-plugins.pm-plugins th:first-child {
+    padding-inline-start: 12px;
+}
+
+.pm-plugins.pm-plugins td:last-child {
+    padding-inline-end: 12px;
+    text-align: end;
+}
+
+.pm-plugin-name {
+    display: block;
+    font-weight: 600;
+}
+
+.pm-plugin-version {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Plugin status, a dot with a word */
+.pm-plugin-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.pm-plugin-state::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gray-300, #cdd8e4);
+}
+
+.pm-plugin-enabled::before,
+.pm-dot-green::before {
+    background: #16a34a;
+}
+
+.pm-dot-red::before {
+    background: #b91c1c;
+}
+
+.pm-plugin-missing {
+    color: var(--light-text-color, #596673);
+}
+
+/* Small labels: editions and available updates */
+.pm-tag {
+    display: inline-block;
+    margin-inline-start: 4px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    background: var(--gray-100, #e4e9ef);
+    color: var(--text-color, #3f4d5a);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.pm-tag-update {
+    margin: 0;
+    background: #e0ebff;
+    color: #1e40af;
+}
+
+.pm-tag-critical {
+    margin: 0;
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Queue and report facts */
+.pm-facts {
+    margin: 0;
+}
+
+.pm-facts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-block: 5px;
+    border-block-start: 1px solid var(--gray-100, #e4e9ef);
+}
+
+.pm-facts dt {
+    color: var(--light-text-color, #596673);
+}
+
+.pm-facts dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.pm-facts .pm-critical dt,
+.pm-facts .pm-critical dd {
+    color: #b91c1c;
+}
+
+/* Raw JSON, tucked away */
+.pm-raw {
+    margin-block-start: 16px;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--gray-100, #e4e9ef);
+}
+
+.pm-raw summary {
+    width: fit-content;
+    color: var(--link-color, #2563eb);
+    cursor: pointer;
+}
+
+.pm-raw pre {
+    max-height: 400px;
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    overflow: auto;
+    border-radius: 6px;
+    background: var(--gray-050, #f3f7fc);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.pm-empty-note {
+    color: var(--light-text-color, #596673);
+}
+
+/* LEDs, each with a tooltip on hover or focus */
+.pm-leds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+}
+
+/* Dimmed when carried over from an older ping */
+.pm-leds.pm-stale .pm-led-item {
+    color: var(--light-text-color, #596673);
+}
+
+.pm-leds.pm-stale .pm-led {
+    opacity: .5;
+}
+
+.pm-led-item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 2px;
+    border-radius: 6px;
+    color: #3f4a56;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .01em;
+    cursor: default;
+    outline: none;
+}
+
+.pm-led-item:focus-visible {
+    box-shadow: 0 0 0 2px var(--link-color, #2563eb);
+}
+
+.pm-led {
+    --led: #c5ccd3;
+    --glow: transparent;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--led) 60%, #fff) 0%, var(--led) 60%);
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--led) 70%, #000 30%),
+        0 0 6px 1px var(--glow);
+    transition: box-shadow .2s ease-out;
+}
+
+.pm-led-item:hover .pm-led,
+.pm-led-item:focus-visible .pm-led {
+    box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--led) 70%, #000 30%),
+        0 0 10px 3px var(--glow);
+}
+
+.pm-led-green  { --led: #22c55e; --glow: rgba(34,197,94,.45); }
+.pm-led-yellow { --led: #eab308; --glow: rgba(234,179,8,.45); }
+.pm-led-red    { --led: #ef4444; --glow: rgba(239,68,68,.45); }
+.pm-led-off    { --led: #cfd5db; }
+
+.pm-led-tip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 0;
+    z-index: 10;
+    width: max-content;
+    max-width: 260px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #1f2937;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(2px);
+    transition: opacity .12s, transform .12s, visibility .12s;
+    pointer-events: none;
+}
+
+.pm-led-item:hover .pm-led-tip,
+.pm-led-item:focus-visible .pm-led-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}

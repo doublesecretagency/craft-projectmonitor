@@ -1,0 +1,327 @@
+{#
+ # One project on the monitor screen, shared by Craft 4, 5 and 6.
+ # Also rendered on its own, to refresh it while its ping runs.
+ #}
+
+{# A version, linked to its tagged release on GitHub when one was found #}
+{% macro release(text, url, class) %}
+    {%- if url -%}
+        <a href="{{ url }}" class="pm-release{{ (class ?? null) ? ' ' ~ class }}" target="_blank" rel="noopener">{{ text }}</a>
+    {%- elseif class ?? null -%}
+        <span class="{{ class }}">{{ text }}</span>
+    {%- else -%}
+        {{ text }}
+    {%- endif -%}
+{% endmacro %}
+
+{% set project = row.project %}
+{% set ping = row.ping %}
+{% set ok = row.success %}
+{% set report = row.report %}
+{% set detailsId = "pm-details-#{project.id}" %}
+
+{# Where the latest ping stands #}
+{% if row.pending %}
+    {% set state = {color: null, label: 'Pinging'|t('project-monitor')} %}
+{% elseif ping and ping.status == 'success' %}
+    {% set state = {color: 'green', label: 'OK'|t('project-monitor')} %}
+{% elseif ping %}
+    {% set state = {color: 'red', label: 'Failed'|t('project-monitor')} %}
+{% else %}
+    {% set state = {color: 'gray', label: 'Never pinged'|t('project-monitor')} %}
+{% endif %}
+
+{# Values come from the last successful report, even if a later ping failed #}
+{% set stale = ok and ping and ping.id != ok.id %}
+
+{# One LED each for Craft, plugins, the queue, PHP, the database and the OS #}
+{% set noReport = 'No report yet.'|t('project-monitor') %}
+{% set cmsUpdate = report.updates.cms ?? null %}
+{% set pluginUpdateList = report.updates.plugins ?? [] %}
+{% set pluginCritical = pluginUpdateList|filter(u => u.critical ?? false)|length %}
+{% set updatesUnknown = ok and ok.updatesAvailable is null %}
+
+{% if not report %}
+    {% set craftLed = {color: 'off', tip: noReport} %}
+    {% set pluginsLed = {color: 'off', tip: noReport} %}
+{% elseif updatesUnknown %}
+    {% set craftLed = {color: 'off', tip: 'The site couldn’t reach Craft’s update server.'|t('project-monitor')} %}
+    {% set pluginsLed = craftLed %}
+{% else %}
+    {% if cmsUpdate %}
+        {% set craftLed = cmsUpdate.critical
+            ? {color: 'red', tip: 'Craft {version} is a critical update.'|t('project-monitor', {version: cmsUpdate.latest})}
+            : {color: 'yellow', tip: 'Craft {version} is available.'|t('project-monitor', {version: cmsUpdate.latest})} %}
+    {% else %}
+        {% set craftLed = {color: 'green', tip: 'Craft {version} is up to date.'|t('project-monitor', {version: report.craft.version ?? ''})} %}
+    {% endif %}
+    {% if pluginCritical %}
+        {% set pluginsLed = {color: 'red', tip: 'Plugin updates: {count} available, {critical} critical.'|t('project-monitor', {count: pluginUpdateList|length, critical: pluginCritical})} %}
+    {% elseif pluginUpdateList is not empty %}
+        {% set pluginsLed = {color: 'yellow', tip: 'Plugin updates: {count} available.'|t('project-monitor', {count: pluginUpdateList|length})} %}
+    {% else %}
+        {% set pluginsLed = {color: 'green', tip: 'All plugins are up to date.'|t('project-monitor')} %}
+    {% endif %}
+{% endif %}
+
+{# The queue: failed jobs, then pending or running ones #}
+{% set queue = report.queue ?? null %}
+{% set queueFailed = queue.failed ?? 0 %}
+{% set queuePending = (queue.waiting ?? 0) + (queue.delayed ?? 0) %}
+{% set queueRunning = queue.reserved ?? 0 %}
+{% if not report %}
+    {% set queueLed = {color: 'off', tip: noReport} %}
+{% elseif not queue %}
+    {% set queueLed = {color: 'off', tip: 'The site couldn’t read its queue.'|t('project-monitor')} %}
+{% elseif queueFailed %}
+    {% set queueLed = {color: 'red', tip: 'Queue: {count} failed.'|t('project-monitor', {count: queueFailed})} %}
+{% elseif queuePending or queueRunning %}
+    {% set queueLed = {color: 'yellow', tip: 'Queue: {pending} pending, {running} running.'|t('project-monitor', {pending: queuePending, running: queueRunning})} %}
+{% else %}
+    {% set queueLed = {color: 'green', tip: 'The queue is empty.'|t('project-monitor')} %}
+{% endif %}
+
+{# PHP and the database aren't graded yet, so their LEDs stay off #}
+{% set leds = {
+    craft: {label: 'Craft'}|merge(craftLed),
+    plugins: {label: 'Plugins'|t('project-monitor')}|merge(pluginsLed),
+    queue: {label: 'Queue'|t('project-monitor')}|merge(queueLed),
+    php: {label: 'PHP', color: 'off', tip: (report.php.version ?? null) ? 'PHP {version}. Support status isn’t checked yet.'|t('project-monitor', {version: report.php.version}) : noReport},
+    db: {label: report.db.driver ?? 'MySQL', color: 'off', tip: (report.db.driver ?? null) ? '{driver} {version}. Support status isn’t checked yet.'|t('project-monitor', {driver: report.db.driver, version: report.db.version ?? ''}) : noReport},
+    os: {label: 'Unix', color: 'off', tip: 'Not monitored yet.'|t('project-monitor')},
+} %}
+
+<div class="pm-project" data-project-id="{{ project.id }}" data-pending="{{ row.pending ? 1 : 0 }}">
+    <div class="pm-bar">
+        <div class="pm-name">
+            {% if row.editUrl %}
+                <a href="{{ row.editUrl }}">{{ project.name }}</a>
+            {% else %}
+                {{ project.name }}
+            {% endif %}
+        </div>
+
+        <div class="pm-leds{{ stale ? ' pm-stale' }}">
+            {% for key, led in leds %}
+                {% set tipId = "pm-led-#{project.id}-#{key}" %}
+                <span class="pm-led-item" tabindex="0" aria-describedby="{{ tipId }}">
+                    <span class="pm-led pm-led-{{ led.color }}"></span>{{ led.label }}
+                    <span class="pm-led-tip" role="tooltip" id="{{ tipId }}">{{ led.tip }}</span>
+                </span>
+            {% endfor %}
+        </div>
+
+        <div class="pm-checked">
+            {% if row.pending %}
+                <span class="pm-pinging">
+                    <span class="pm-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    {{ state.label }}
+                </span>
+            {% elseif row.dateRequested %}
+                {# Today shows the time, any other day the date #}
+                {% set when = row.dateRequested|date('Y-m-d') == 'now'|date('Y-m-d') ? row.dateRequested|date('g:ia') : row.dateRequested|date('M j') %}
+                {% if ping and ping.status != 'success' %}
+                    <span class="pm-critical">{{ 'Check failed {when}'|t('project-monitor', {when: when}) }}</span>
+                {% else %}
+                    {{ 'Last checked {when}'|t('project-monitor', {when: when}) }}
+                {% endif %}
+            {% else %}
+                <span class="pm-light">{{ 'Never checked'|t('project-monitor') }}</span>
+            {% endif %}
+        </div>
+
+        {# While pinging, a spinner takes the button's place #}
+        <div class="pm-ping-slot{{ row.pending ? ' pm-busy' }}">
+            <button
+                type="button"
+                class="btn{{ row.canPing ? ' pm-ping' }}"
+                {{ (not row.canPing or row.pending) ? 'disabled' }}
+                {% if row.problem %}title="{{ row.problem.message|t('project-monitor', row.problem.params) }}"{% endif %}
+            >{{ 'Ping'|t('project-monitor') }}</button>
+            <span class="pm-spinner" role="status" aria-label="{{ 'Pinging'|t('project-monitor') }}"></span>
+        </div>
+
+        <button
+            type="button"
+            class="pm-expand"
+            aria-expanded="false"
+            aria-controls="{{ detailsId }}"
+            title="{{ 'Show details'|t('project-monitor') }}"
+            aria-label="{{ 'Show details for {name}'|t('project-monitor', {name: project.name}) }}"
+        ></button>
+    </div>
+    <div id="{{ detailsId }}" class="pm-details" hidden>
+            <div class="pm-panel">
+                {% if ping and ping.errorMessage %}
+                    <div class="pm-callout pm-callout-error">
+                        <strong class="pm-callout-heading">{{ ping.errorMessage|t('project-monitor', ping.errorParams) }}</strong>
+                        {% if ping.errorCode and ping.errorDetail %}
+                            <code>{{ ping.errorDetail }}</code>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {% if stale %}
+                    <p class="pm-callout">{{ 'These values are from the last successful ping, {date}.'|t('project-monitor', {date: row.dateSucceeded|timestamp('short')}) }}</p>
+                {% endif %}
+
+                {% if report %}
+                    {% set pluginUpdates = {} %}
+                    {% for update in report.updates.plugins ?? [] %}
+                        {% set pluginUpdates = pluginUpdates|merge({(update.handle): update}) %}
+                    {% endfor %}
+                    {% set cmsUpdate = report.updates.cms ?? null %}
+
+                    <div class="pm-panel-body">
+                        <section class="pm-panel-main">
+                            {# The site's address, which may have been entered without a scheme #}
+                            {% if project.url ?? null %}
+                                {% set siteUrl = project.url matches '/^https?:\\/\\//i' ? project.url : "https://#{project.url}" %}
+                                <h3 class="pm-panel-heading">
+                                    <a href="{{ siteUrl }}" target="_blank" rel="noopener">{{ siteUrl }}</a>
+                                </h3>
+                            {% endif %}
+                            <table class="pm-plugins">
+                                <thead class="visually-hidden">
+                                    <tr>
+                                        <th scope="col">{{ 'Plugin'|t('project-monitor') }}</th>
+                                        <th scope="col">{{ 'Version'|t('project-monitor') }}</th>
+                                        <th scope="col">{{ 'Update'|t('project-monitor') }}</th>
+                                        <th scope="col">{{ 'Status'|t('project-monitor') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {# Craft itself, with its edition where a plugin shows its status #}
+                                    {% if report.craft.version ?? null %}
+                                        {% set links = row.releases.craft ?? {} %}
+                                        <tr class="pm-craft-row">
+                                            <th scope="row">
+                                                <span class="pm-plugin-name">Craft CMS</span>
+                                            </th>
+                                            <td class="pm-plugin-version">
+                                                {{ _self.release(report.craft.version, links.current ?? null) }}
+                                            </td>
+                                            <td class="pm-plugin-update">
+                                                {% if cmsUpdate %}
+                                                    {{ _self.release(
+                                                        (cmsUpdate.critical ? '{version} available (critical)' : '{version} available')|t('project-monitor', {version: cmsUpdate.latest}),
+                                                        links.latest ?? null,
+                                                        'pm-tag ' ~ (cmsUpdate.critical ? 'pm-tag-critical' : 'pm-tag-update')
+                                                    ) }}
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ report.craft.edition ?? '' }}</td>
+                                        </tr>
+                                    {% endif %}
+                                    {% for plugin in report.plugins ?? [] %}
+                                        {% set update = pluginUpdates[plugin.handle] ?? null %}
+                                        {% set links = row.releases[plugin.handle] ?? {} %}
+                                        {% set pluginState = not plugin.installed ? 'missing' : (plugin.enabled ? 'enabled' : 'disabled') %}
+                                        <tr>
+                                            <th scope="row">
+                                                <span class="pm-plugin-name">{{ plugin.name }}</span>
+                                            </th>
+                                            <td class="pm-plugin-version">
+                                                {{ _self.release(plugin.version, links.current ?? null) }}
+                                                {% if (plugin.edition ?? null) and plugin.edition != 'standard' %}
+                                                    <span class="pm-tag">{{ plugin.edition|capitalize }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="pm-plugin-update">
+                                                {% if update %}
+                                                    {{ _self.release(
+                                                        (update.critical ? '{version} available (critical)' : '{version} available')|t('project-monitor', {version: update.latest}),
+                                                        links.latest ?? null,
+                                                        'pm-tag ' ~ (update.critical ? 'pm-tag-critical' : 'pm-tag-update')
+                                                    ) }}
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <span class="pm-plugin-state pm-plugin-{{ pluginState }}">
+                                                    {{ {
+                                                        missing: 'Not installed'|t('project-monitor'),
+                                                        enabled: 'Enabled'|t('project-monitor'),
+                                                        disabled: 'Disabled'|t('project-monitor'),
+                                                    }[pluginState] }}
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </section>
+
+                        <aside class="pm-panel-side">
+                            <h3 class="pm-panel-heading">{{ 'Report'|t('project-monitor') }}</h3>
+                            <dl class="pm-facts">
+                                <div>
+                                    <dt>{{ 'Status'|t('project-monitor') }}</dt>
+                                    <dd>
+                                        <span class="pm-plugin-state pm-dot-{{ state.color ?? 'gray' }}">{{ state.label }}</span>
+                                    </dd>
+                                </div>
+                                {% if row.dateSucceeded %}
+                                    <div>
+                                        <dt>{{ 'Received'|t('project-monitor') }}</dt>
+                                        <dd>{{ row.dateSucceeded|timestamp('short') }}</dd>
+                                    </div>
+                                {% endif %}
+                                {% if report.projectMonitor ?? null %}
+                                    <div>
+                                        <dt>{{ 'Project Monitor'|t('project-monitor') }}</dt>
+                                        <dd>{{ report.projectMonitor }}</dd>
+                                    </div>
+                                {% endif %}
+                            </dl>
+
+                            {% if (report.php.version ?? null) or (report.db.driver ?? null) %}
+                                <h3 class="pm-panel-heading">{{ 'System'|t('project-monitor') }}</h3>
+                                <dl class="pm-facts">
+                                    {% if report.php.version ?? null %}
+                                        <div>
+                                            <dt>PHP</dt>
+                                            <dd>{{ report.php.version }}</dd>
+                                        </div>
+                                    {% endif %}
+                                    {# Labeled by driver, MySQL or PostgreSQL #}
+                                    {% if report.db.driver ?? null %}
+                                        <div>
+                                            <dt>{{ report.db.driver }}</dt>
+                                            <dd>{{ report.db.version ?? '' }}</dd>
+                                        </div>
+                                    {% endif %}
+                                </dl>
+                            {% endif %}
+
+                            {% if report.queue ?? null %}
+                                <h3 class="pm-panel-heading">{{ 'Queue'|t('project-monitor') }}</h3>
+                                <dl class="pm-facts">
+                                    {% for key, label in {
+                                        waiting: 'Waiting'|t('project-monitor'),
+                                        delayed: 'Delayed'|t('project-monitor'),
+                                        reserved: 'Running'|t('project-monitor'),
+                                        failed: 'Failed'|t('project-monitor'),
+                                    } %}
+                                        {% if report.queue[key] is defined and report.queue[key] is not null %}
+                                            <div{{ key == 'failed' and report.queue[key] ? ' class="pm-critical"' }}>
+                                                <dt>{{ label }}</dt>
+                                                <dd>{{ report.queue[key]|number }}</dd>
+                                            </div>
+                                        {% endif %}
+                                    {% endfor %}
+                                </dl>
+                            {% endif %}
+
+                        </aside>
+                    </div>
+
+                    <details class="pm-raw">
+                        <summary>{{ 'Raw JSON data'|t('project-monitor') }}</summary>
+                        <pre><code>{{ report|json_encode(constant('JSON_PRETTY_PRINT') b-or constant('JSON_UNESCAPED_SLASHES')) }}</code></pre>
+                    </details>
+                {% elseif not ping %}
+                    <p class="pm-empty-note">{{ 'This project hasn’t been pinged yet.'|t('project-monitor') }}</p>
+                {% endif %}
+            </div>
+    </div>
+</div>

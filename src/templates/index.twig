@@ -1,0 +1,50 @@
+{#
+ # The monitor screen, shared by Craft 4, 5 and 6.
+ #
+ # Plain HTML only: Craft 6 has no `_includes/forms` macros.
+ #}
+{% extends '_layouts/cp' %}
+
+{% set title = pluginName %}
+{% set selectedSubnavItem = 'monitor' %}
+
+{% block actionButton %}
+    <div class="pm-actions">
+        <button type="button" class="btn submit pm-ping-all"{{ rows is empty ? ' disabled' }}>{{ 'Ping All'|t('project-monitor') }}</button>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <style>{{ source('project-monitor/_assets/monitor.css')|raw }}</style>
+
+    <p class="pm-notice" role="alert" hidden></p>
+
+    {% if rows is empty %}
+        <div class="zilch pm-empty">
+            <p>{{ 'No projects yet.'|t('project-monitor') }}</p>
+            {% if canManage %}
+                <p><a class="btn submit" href="{{ projectsUrl }}">{{ 'Add a project'|t('project-monitor') }}</a></p>
+            {% endif %}
+        </div>
+    {% else %}
+        <div
+            class="pm-list"
+            data-ping-url="{{ urls.ping }}"
+            data-ping-all-url="{{ urls.pingAll }}"
+            data-status-url="{{ urls.status }}"
+            data-run-queue-url="{{ urls.runQueue ?? '' }}"
+            data-messages="{{ {
+                pingFailed: 'Unable to ping.'|t('project-monitor'),
+                pollFailed: 'Unable to check on the pings. Reload the page to see the latest results.'|t('project-monitor'),
+                showDetails: 'Show details'|t('project-monitor'),
+                hideDetails: 'Hide details'|t('project-monitor'),
+            }|json_encode }}"
+        >
+            {% for row in rows %}
+                {% include 'project-monitor/_project' %}
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <script>{{ source('project-monitor/_assets/monitor.js')|raw }}</script>
+{% endblock %}

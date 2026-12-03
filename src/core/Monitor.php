@@ -1,0 +1,405 @@
+<?php
+/**
+ * Project Monitor plugin for Craft CMS
+ *
+ * Keep an eye on the health of your Craft projects.
+ *
+ * @author    Double Secret Agency
+ * @link      https://plugins.doublesecretagency.com/
+ * @copyright Copyright (c) 2026 Double Secret Agency
+ */
+
+namespace doublesecretagency\projectmonitor\core;
+
+use GuzzleHttp\ClientInterface;
+use GuzzleHttp\Exception\GuzzleException;
+
+/**
+ * Queues, runs, stores and reads the pings of every project.
+ *
+ * Each version of Craft hands it a store, a queue and an HTTP client.
+ *
+ * @since 1.0.0
+ */
+class Monitor
+{
+
+    /**
+     * @var Store Reads and writes the plugin's tables.
+     */
+    private Store $_store;
+
+    /**
+     * @var callable Queues the job for a ping, given its ID.
+     */
+    private $_dispatch;
+
+    /**
+     * @var callable Returns this site's own security string.
+     */
+    private $_ownSecurityString;
+
+    /**
+     * @var callable Returns the HTTP client which sends each ping.
+     */
+    private $_client;
+
+    /**
+     * @var Releases|null Links each version to its release on GitHub.
+     */
+    private ?Releases $_releases;
+
+    /**
+     * @param Store $store Reads and writes the plugin's tables.
+     * @param callable $dispatch Queues the job for a ping, given its ID.
+     * @param callable $ownSecurityString Returns this site's own security string.
+     * @param callable $client Returns the HTTP client which sends each ping.
+     * @param Releases|null $releases Links each version to its release on GitHub.
+     */
+    public function __construct(Store $store, callable $dispatch, callable $ownSecurityString, callable $client, ?Releases $releases = null)
+    {
+        $this->_store = $store;
+        $this->_dispatch = $dispatch;
+        $this->_ownSecurityString = $ownSecurityString;
+        $this->_client = $client;
+        $this->_releases = $releases;
+    }
+
+    /**
+     * Get the store.
+     *
+     * @return Store
+     */
+    public function getStore(): Store
+    {
+        return $this->_store;
+    }
+
+    // ========================================================================= //
+
+    /**
+     * Get the security string a project's pings carry.
+     *
+     * This site's own project uses this site's own security string.
+     *
+     * @param array $project
+     * @return string|null
+     */
+    public function securityString(array $project): ?string
+    {
+        // Get the security string
+        $value = (!empty($project['isSelf']) ? ($this->_ownSecurityString)() : ($project['securityString'] ?? null));
+
+        // Get the trimmed security string
+        $value = trim((string) $value);
+
+        // Return the security string, if there is one
+        return ('' === $value ? null : $value);
+    }
+
+    /**
+     * Add this site as a project, unless it's already there.
+     *
+     * @param string $name
+     * @param string|null $url
+     * @return int|null ID of the new project, or null if it already existed.
+     */
+    public function addSelf(string $name, ?string $url): ?int
+    {
+        // If this site is already a project, bail
+        if ($this->_store->hasSelf()) {
+            return null;
+        }
+
+        // Add this site as a project
+        return $this->_store->insertProject([
+            'name'           => ('' !== trim($name) ? trim($name) : 'This site'),
+            'url'            => (Pings::host($url) ?? ''),
+            'securityString' => null,
+            'isSelf'         => true,
+            'enabled'        => true,
+        ]);
+    }
+
+    /**
+     * Queue a ping of a single project.
+     *
+     * @param array $project
+     * @return int ID of the new ping.
+     */
+    public function queuePing(array $project): int
+    {
+        // Get the current time
+        $now = Pings::now();
+
+        // Get the reason this project can't be pinged, if any
+        $problem = $this->_problem($project);
+
+        // If the project can't be pinged, record the failure right away
+        if ($problem) {
+            return $this->_store->insertPing([
+                'projectId'     => (int) $project['id'],
+                'status'        => Pings::STATUS_ERROR,
+                'errorCode'     => $problem,
+                'dateRequested' => $now,
+                'dateCompleted' => $now,
+            ]);
+        }
+
+        // Record the pending ping
+        $pingId = $this->_store->insertPing([
+            'projectId'     => (int) $project['id'],
+            'status'        => Pings::STATUS_PENDING,
+            'dateRequested' => $now,
+        ]);
+
+        // Queue the job which does the actual ping
+        ($this->_dispatch)($pingId);
+
+        // Return the ping ID
+        return $pingId;
+    }
+
+    /**
+     * Whether a project is ready to be pinged.
+     *
+     * @param array $project
+     * @return bool
+     */
+    public function canPing(array $project): bool
+    {
+        return (null === $this->_problem($project));
+    }
+
+    /**
+     * Send a pending ping, and store the answer.
+     *
+     * Called by the queue job.
+     *
+     * @param int $pingId
+     * @return void
+     */
+    public function runPing(int $pingId): void
+    {
+        // Get the ping
+        $ping = $this->_store->ping($pingId);
+
+        // If the ping is gone or already done, bail
+        if (!$ping || Pings::STATUS_PENDING !== $ping['status']) {
+            return;
+        }
+
+        // Get the project
+        $project = $this->_store->project((int) $ping['projectId']);
+
+        // If the project is gone, record the failure
+        if (!$project) {
+            $this->completePing($pingId, null, null, Pings::ERROR_MISSING_PROJECT);
+            return;
+        }
+
+        // Get the reason this project can't be pinged, if any
+        $problem = $this->_problem($project);
+
+        // If the project can't be pinged, record the failure
+        if ($problem) {
+            $this->completePing($pingId, null, null, $problem);
+            return;
+        }
+
+        // Attempt to ping the site
+        try {
+            $response = ($this->_client)()->request('GET', Pings::endpointUrl($project['url']), [
+                'headers'         => [
+                    Pings::HEADER => $this->securityString($project),
+                    'Accept'      => 'application/json',
+                ],
+                'timeout'         => 15,
+                'connect_timeout' => 5,
+                'http_errors'     => false,
+                'allow_redirects' => [
+                    'max'       => 3,
+                    'strict'    => true,
+                    'protocols' => ['https'],
+                ],
+            ]);
+        } catch (GuzzleException $e) {
+            // Record the failure
+            $this->completePing($pingId, null, null, Pings::ERROR_UNREACHABLE, $e->getMessage());
+            return;
+        }
+
+        // Get the status code
+        $status = $response->getStatusCode();
+
+        // Get the decoded response, if it's JSON
+        $json = Pings::decode((string) $response->getBody());
+
+        // Get the error code, if any
+        $errorCode = Pings::errorCode($status, $json);
+
+        // Save the outcome
+        $this->completePing($pingId, $status, ($errorCode ? null : $json), $errorCode);
+    }
+
+    /**
+     * Save the outcome of a ping.
+     *
+     * @param int $pingId
+     * @param int|null $httpStatus HTTP status code, if the site answered.
+     * @param array|null $payload The health report, if one came back.
+     * @param string|null $errorCode Error code, if the ping failed.
+     * @param string|null $errorDetail Extra detail, if the ping failed.
+     * @return void
+     */
+    public function completePing(int $pingId, ?int $httpStatus, ?array $payload, ?string $errorCode = null, ?string $errorDetail = null): void
+    {
+        // Initialize the columns to update
+        $columns = [
+            'status'        => ($errorCode ? Pings::STATUS_ERROR : Pings::STATUS_SUCCESS),
+            'httpStatus'    => $httpStatus,
+            'errorCode'     => $errorCode,
+            'errorDetail'   => ($errorDetail ? mb_substr($errorDetail, 0, 1000) : null),
+            'dateCompleted' => Pings::now(),
+        ];
+
+        // If a report came back, copy out its key values and keep the whole thing
+        if ($payload) {
+            $columns += Pings::extractColumns($payload);
+            $columns['payload'] = Pings::encode($payload);
+        }
+
+        // Save the outcome
+        $this->_store->updatePing($pingId, $columns);
+
+        // Get the ping
+        $ping = $this->_store->ping($pingId);
+
+        // If found, trim its project's history
+        if ($ping) {
+            $this->_store->prunePings((int) $ping['projectId'], Pings::HISTORY);
+        }
+
+        // If a report came back, look up its release links
+        if ($payload && $this->_releases) {
+            try {
+                $this->_releases->warm($payload);
+            } catch (\Throwable $e) {
+                // Links are a nicety, never a reason to fail a ping
+            }
+        }
+    }
+
+    /**
+     * Get the latest ping, and the latest successful ping, of each project.
+     *
+     * @param int[] $projectIds
+     * @return array Pairs of `latest` and `lastSuccess`, keyed by project ID.
+     */
+    public function getLatest(array $projectIds): array
+    {
+        // Initialize the results
+        $results = [];
+
+        // If no projects, bail
+        if (!$projectIds) {
+            return $results;
+        }
+
+        // Get the ID of each project's latest ping, and latest successful ping
+        $latestIds = $this->_store->latestPingIds($projectIds);
+        $successIds = $this->_store->latestPingIds($projectIds, Pings::STATUS_SUCCESS);
+
+        // Get all of those pings at once
+        $rows = $this->_store->pingsById(array_values(array_unique(array_merge($latestIds, $successIds))));
+
+        // Loop through each pair of keys and IDs
+        foreach (['latest' => $latestIds, 'lastSuccess' => $successIds] as $key => $ids) {
+            // Loop through each ping
+            foreach ($ids as $id) {
+                // If missing, skip
+                if (!isset($rows[$id])) {
+                    continue;
+                }
+                // Add it to its project
+                $row = Pings::normalizeRow($rows[$id]);
+                $results[$row['projectId']][$key] = $row;
+            }
+        }
+
+        // Return the pings of each project
+        return $results;
+    }
+
+    /**
+     * Get everything the monitor table shows for a set of projects.
+     *
+     * @param array[] $projects
+     * @param callable $editUrl Returns the edit URL of a project, given its ID.
+     * @return array
+     */
+    public function rows(array $projects, callable $editUrl): array
+    {
+        // Get the latest pings of each project
+        $latest = $this->getLatest(array_map(static function ($project) {
+            return (int) $project['id'];
+        }, $projects));
+
+        // Initialize the rows
+        $rows = [];
+
+        // Loop through each project
+        foreach ($projects as $project) {
+
+            // Get the project's latest ping, and latest successful ping
+            $ping = ($latest[$project['id']]['latest'] ?? null);
+            $success = ($latest[$project['id']]['lastSuccess'] ?? null);
+
+            // Add the row
+            $rows[] = [
+                'project'       => $project,
+                'host'          => Pings::host($project['url'] ?? null),
+                'editUrl'       => $editUrl((int) $project['id']),
+                'canPing'       => $this->canPing($project),
+                'problem'       => Pings::errorMessage($this->_problem($project)),
+                'ping'          => $ping,
+                'success'       => $success,
+                'report'        => ($success['payload'] ?? null),
+                'releases'      => ($this->_releases ? $this->_releases->links($success['payload'] ?? null) : []),
+                'pending'       => (Pings::STATUS_PENDING === ($ping['status'] ?? null)),
+                'dateRequested' => Pings::date($ping['dateRequested'] ?? null),
+                'dateSucceeded' => Pings::date($success['dateCompleted'] ?? null),
+            ];
+
+        }
+
+        // Return the rows
+        return $rows;
+    }
+
+    // ========================================================================= //
+
+    /**
+     * Get the reason a project can't be pinged.
+     *
+     * @param array $project
+     * @return string|null Error code, or null if it can be pinged.
+     */
+    private function _problem(array $project): ?string
+    {
+        // If there's no usable URL, flag it
+        if (!Pings::endpointUrl($project['url'] ?? null)) {
+            return Pings::ERROR_NO_URL;
+        }
+
+        // If there's no security string, flag it
+        if (!$this->securityString($project)) {
+            // This site's own project is missing this site's own setting
+            return (!empty($project['isSelf']) ? Pings::REPLY_NOT_CONFIGURED : Pings::ERROR_NO_SECURITY_STRING);
+        }
+
+        // It's ready
+        return null;
+    }
+
+}
