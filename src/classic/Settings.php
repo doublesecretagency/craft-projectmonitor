@@ -22,9 +22,9 @@ class Settings extends Model
 {
 
     /**
-     * @var string|null This site's security string, or the env var which holds it.
+     * @var string|null This site's access key, or the env var which holds it.
      */
-    public ?string $securityString = '$PROJECTMONITOR_SECURITYSTRING';
+    public ?string $accessKey = '$PROJECTMONITOR_ACCESSKEY';
 
     /**
      * @var bool Whether this site answers pings.
@@ -42,8 +42,8 @@ class Settings extends Model
     protected function defineRules(): array
     {
         return [
-            [['securityString', 'pluginName'], 'trim'],
-            [['securityString', 'pluginName'], 'string', 'max' => 255],
+            [['accessKey', 'pluginName'], 'trim'],
+            [['accessKey', 'pluginName'], 'string', 'max' => 255],
             [['replyToProjectMonitorPings'], 'boolean'],
         ];
     }

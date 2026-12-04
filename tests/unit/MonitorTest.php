@@ -85,7 +85,7 @@ class MonitorTest extends TestCase
      */
     private function project(array $columns = []): array
     {
-        $id = $this->store->insertProject($columns + ['name' => 'Acme', 'url' => 'https://acme.test', 'securityString' => 'abcdefghijklmnop']);
+        $id = $this->store->insertProject($columns + ['name' => 'Acme', 'url' => 'https://acme.test', 'accessKey' => 'abcdefghijklmnop']);
 
         return $this->store->project($id);
     }
@@ -111,11 +111,11 @@ class MonitorTest extends TestCase
 
     public function testAProjectWithoutAStringFailsAtOnceWithoutQueueing(): void
     {
-        $pingId = $this->monitor()->queuePing($this->project(['securityString' => null]));
+        $pingId = $this->monitor()->queuePing($this->project(['accessKey' => null]));
 
         $this->assertSame([], $this->queued);
         $this->assertSame(Pings::STATUS_ERROR, $this->store->ping($pingId)['status']);
-        $this->assertSame(Pings::ERROR_NO_SECURITY_STRING, $this->store->ping($pingId)['errorCode']);
+        $this->assertSame(Pings::ERROR_NO_ACCESS_KEY, $this->store->ping($pingId)['errorCode']);
         $this->assertNotNull($this->store->ping($pingId)['dateCompleted']);
     }
 
@@ -126,10 +126,10 @@ class MonitorTest extends TestCase
         $this->assertSame(Pings::ERROR_NO_URL, $this->store->ping($pingId)['errorCode']);
     }
 
-    public function testThisSitesOwnProjectCarriesNoSecurityString(): void
+    public function testThisSitesOwnProjectCarriesNoAccessKey(): void
     {
-        $self = $this->project(['isSelf' => true, 'securityString' => null]);
-        $this->assertNull($this->monitor()->securityString($self));
+        $self = $this->project(['isSelf' => true, 'accessKey' => null]);
+        $this->assertNull($this->monitor()->accessKey($self));
     }
 
     // ========================================================================= //
@@ -137,7 +137,7 @@ class MonitorTest extends TestCase
 
     public function testASelfPingBuildsTheReportInlineWithoutTheQueueOrHttp(): void
     {
-        $self = $this->project(['isSelf' => true, 'securityString' => null]);
+        $self = $this->project(['isSelf' => true, 'accessKey' => null]);
 
         $pingId = $this->monitor()->queuePing($self);
 
@@ -151,10 +151,10 @@ class MonitorTest extends TestCase
         $this->assertSame('8.4.0', json_decode($ping['payload'], true)['php']['version']);
     }
 
-    public function testASelfPingNeedsNoSecurityStringOrUrl(): void
+    public function testASelfPingNeedsNoAccessKeyOrUrl(): void
     {
         // No string, no URL: both used to block this site's own row
-        $self = $this->project(['isSelf' => true, 'securityString' => null, 'url' => null]);
+        $self = $this->project(['isSelf' => true, 'accessKey' => null, 'url' => null]);
         $monitor = $this->monitor();
 
         $this->assertTrue($monitor->canPing($self));
@@ -333,7 +333,7 @@ class MonitorTest extends TestCase
     {
         $monitor = $this->monitor();
         $ready = $this->project(['url' => 'https://www.acme.test']);
-        $missing = $this->project(['name' => 'No string', 'securityString' => null]);
+        $missing = $this->project(['name' => 'No string', 'accessKey' => null]);
         $monitor->queuePing($ready);
 
         $rows = $monitor->rows([$ready, $missing]);
@@ -344,7 +344,7 @@ class MonitorTest extends TestCase
         $this->assertTrue($rows[0]['pending']);
         $this->assertNull($rows[0]['problem']);
         $this->assertFalse($rows[1]['canPing']);
-        $this->assertSame('This project has no security string yet.', $rows[1]['problem']['message']);
+        $this->assertSame('This project has no access key yet.', $rows[1]['problem']['message']);
         $this->assertNull($rows[1]['ping']);
     }
 
@@ -359,7 +359,7 @@ class MonitorTest extends TestCase
         $this->assertCount(1, $this->store->projects);
         $this->assertSame('www.mysite.test', $this->store->project($id)['url']);
         $this->assertTrue($this->store->project($id)['isSelf']);
-        $this->assertNull($this->store->project($id)['securityString']);
+        $this->assertNull($this->store->project($id)['accessKey']);
     }
 
     public function testThisSiteGetsANameEvenWithoutASystemName(): void

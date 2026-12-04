@@ -1,4 +1,4 @@
-// Fills a security string input with a random one. Shared by Craft 4, 5 and 6.
+// Fills an access key input with a random one. Shared by Craft 4, 5 and 6.
 (() => {
 
     // If already listening, bail
@@ -51,12 +51,12 @@
             return;
         }
 
-        // If replacing an existing string and not confirmed, bail
+        // If replacing an existing key and not confirmed, bail
         if (input.value.trim() && !confirm(button.dataset.confirm)) {
             return;
         }
 
-        // Set the new string
+        // Set the new key
         input.value = generate(button.dataset.characters, parseInt(button.dataset.length, 10));
 
         // Let Craft know the field changed

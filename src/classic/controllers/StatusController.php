@@ -49,7 +49,7 @@ class StatusController extends Controller
         // Check whether the ping gets an answer
         $refusal = Reply::check(
             $plugin->getSettings()->replyToProjectMonitorPings,
-            $plugin->getOwnSecurityString(),
+            $plugin->getOwnAccessKey(),
             $this->request->getHeaders()->get(Pings::HEADER)
         );
 

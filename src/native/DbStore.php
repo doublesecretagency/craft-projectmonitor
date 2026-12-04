@@ -216,7 +216,7 @@ class DbStore implements Store
             'id' => (int) $project->id,
             'name' => (string) $project->title,
             'url' => (string) $project->projectUrl,
-            'securityString' => $project->securityString,
+            'accessKey' => $project->accessKey,
             'isSelf' => (bool) $project->isSelf,
             'enabled' => (bool) $project->enabled,
         ];
@@ -228,7 +228,7 @@ class DbStore implements Store
     private function apply(Project $project, array $columns): void
     {
         // Map each column to its attribute
-        $map = ['name' => 'title', 'url' => 'projectUrl', 'securityString' => 'securityString', 'isSelf' => 'isSelf', 'enabled' => 'enabled'];
+        $map = ['name' => 'title', 'url' => 'projectUrl', 'accessKey' => 'accessKey', 'isSelf' => 'isSelf', 'enabled' => 'enabled'];
 
         // Copy each column which is set
         foreach ($map as $column => $attribute) {

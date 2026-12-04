@@ -30,10 +30,10 @@ class SettingsModelTest extends TestCase
 {
 
     /** @var string[] Every setting, in declaration order. */
-    private const SETTINGS = ['securityString', 'replyToProjectMonitorPings', 'pluginName'];
+    private const SETTINGS = ['accessKey', 'replyToProjectMonitorPings', 'pluginName'];
 
     /** @var string[] The settings each page shows. `pluginName` is config-file only. */
-    private const ON_THE_PAGE = ['securityString', 'replyToProjectMonitorPings'];
+    private const ON_THE_PAGE = ['accessKey', 'replyToProjectMonitorPings'];
 
     // ========================================================================= //
     // Classic model
@@ -59,7 +59,7 @@ class SettingsModelTest extends TestCase
         $defaults = (new ReflectionClass(Settings::class))->getDefaultProperties();
 
         // The env var reference, so the real string lives in .env
-        $this->assertSame('$PROJECTMONITOR_SECURITYSTRING', $defaults['securityString']);
+        $this->assertSame('$PROJECTMONITOR_ACCESSKEY', $defaults['accessKey']);
         $this->assertTrue($defaults['replyToProjectMonitorPings']);
         $this->assertNull($defaults['pluginName']);
     }
@@ -68,8 +68,8 @@ class SettingsModelTest extends TestCase
     {
         $rules = Source::method(Source::code('src/classic/Settings.php'), 'defineRules');
 
-        $this->assertStringContainsString("[['securityString', 'pluginName'], 'trim'],", $rules);
-        $this->assertStringContainsString("[['securityString', 'pluginName'], 'string', 'max' => 255],", $rules);
+        $this->assertStringContainsString("[['accessKey', 'pluginName'], 'trim'],", $rules);
+        $this->assertStringContainsString("[['accessKey', 'pluginName'], 'string', 'max' => 255],", $rules);
         $this->assertStringContainsString("[['replyToProjectMonitorPings'], 'boolean'],", $rules);
     }
 
@@ -124,9 +124,9 @@ class SettingsModelTest extends TestCase
         $this->assertStringContainsString("CONFIG_FILE = 'config/craft/project-monitor.php';", Source::code('src/native/SettingsUi.php'));
     }
 
-    public function testTheSecurityStringSuggestsEnvVarsOnCraftFive(): void
+    public function testTheAccessKeySuggestsEnvVarsOnCraftFive(): void
     {
-        $this->assertMatchesRegularExpression("/forms\.autosuggestField\(\{[\s\S]{0,400}name: 'securityString',[\s\S]{0,200}suggestEnvVars: true,/", Source::raw('src/templates/_classic/settings.twig'));
+        $this->assertMatchesRegularExpression("/forms\.autosuggestField\(\{[\s\S]{0,400}name: 'accessKey',[\s\S]{0,200}suggestEnvVars: true,/", Source::raw('src/templates/_classic/settings.twig'));
     }
 
     /**
@@ -137,9 +137,9 @@ class SettingsModelTest extends TestCase
         $classic = Source::raw('src/templates/_classic/settings.twig');
         $native = Source::raw('src/native/SettingsUi.php');
 
-        $this->assertStringContainsString("instructions: 'Outside pings must carry this string to get an answer.'", $classic);
+        $this->assertStringContainsString("instructions: 'Outside pings must carry this key to get an answer.'", $classic);
         $this->assertStringContainsString("tip: 'This can be set to an environment variable.'", $classic);
-        $this->assertStringContainsString("instructions(t('Outside pings must carry this string to get an answer.'", $native);
+        $this->assertStringContainsString("instructions(t('Outside pings must carry this key to get an answer.'", $native);
         $this->assertStringContainsString("->tip(t('This can be set to an environment variable.'", $native);
     }
 

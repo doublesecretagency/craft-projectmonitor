@@ -276,7 +276,7 @@ class DualLayerTest extends TestCase
             'shared structure' => ['Store::STRUCTURE_UID'],
             'fixed title uid' => ["Projects::LAYOUT_UIDS['title']"],
             'fixed url uid' => ["Projects::LAYOUT_UIDS['projectUrl']"],
-            'fixed string uid' => ["Projects::LAYOUT_UIDS['securityString']"],
+            'fixed string uid' => ["Projects::LAYOUT_UIDS['accessKey']"],
             'url attribute' => ["'attribute' => 'projectUrl'"],
             'self cannot be deleted' => ['return (!$this->isSelf && static::'],
             'deleting needs delete' => ['ProjectMonitor::PERMISSION_DELETE));'],
@@ -284,12 +284,12 @@ class DualLayerTest extends TestCase
             'unsaved drafts count as new' => ['$isNew = (!$this->id || $this->getIsUnpublishedDraft() || static::'],
             'new needs create, else save' => ['($isNew ? ProjectMonitor::PERMISSION_CREATE : ProjectMonitor::PERMISSION_SAVE)'],
             'every permission needs view' => ['return ($user->can(ProjectMonitor::PERMISSION_VIEW) && $user->can($permission));'],
-            'posted string needs view strings' => ["if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {\n            unset(\$values['securityString']);"],
-            'exports need view strings' => ["if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {\n            return [];"],
+            'posted string needs view strings' => ["if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {\n            unset(\$values['accessKey']);"],
+            'exports need view strings' => ["if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {\n            return [];"],
             'no drafts' => ['public function canCreateDrafts(User $user): bool'],
             'edit url' => ['"project-monitor/projects/{$this->id}"'],
             'appended when new' => ['appendToRoot($this->structureId, $this)'],
-            'self stores no string' => ['$this->securityString = null;'],
+            'self stores no string' => ['$this->accessKey = null;'],
         ];
     }
 
@@ -304,7 +304,7 @@ class DualLayerTest extends TestCase
      * The native element class is declared as `doublesecretagency\projectmonitor\elements\Project`,
      * though its file lives in src/native/Elements/. Referencing it by the folder name makes the
      * autoloader load that file a second time, and Craft 6 dies with "Cannot redeclare class"
-     * (found in the browser 2026-12-04, from SecurityStringField and MonitorController).
+     * (found in the browser 2026-12-04, from AccessKeyField and MonitorController).
      */
     public function testNoNativeFileReferencesProjectByItsFolderName(): void
     {
@@ -333,7 +333,7 @@ class DualLayerTest extends TestCase
 
     public function testTheProjectsIndexNeedsViewProjectsOnBothLayers(): void
     {
-        // Exports, which include every security string, are refused separately by defineExporters().
+        // Exports, which include every access key, are refused separately by defineExporters().
         $this->assertStringContainsString('$this->requirePermission(ProjectMonitor::PERMISSION_VIEW);', $this->code('src/classic/controllers/ProjectsController.php'));
         $this->assertStringContainsString('abort_unless(Gate::allows(ProjectMonitor::PERMISSION_VIEW), 403);', $this->code('src/native/Http/RequirePro.php'));
     }
@@ -355,12 +355,12 @@ class DualLayerTest extends TestCase
             static fn(ReflectionProperty $p) => $p->getName(),
             (new ReflectionClass(ClassicSettings::class))->getProperties(ReflectionProperty::IS_PUBLIC)
         )));
-        $classic = array_filter($classic, static fn($key) => in_array($key, ['securityString', 'replyToProjectMonitorPings', 'pluginName'], true), ARRAY_FILTER_USE_KEY);
+        $classic = array_filter($classic, static fn($key) => in_array($key, ['accessKey', 'replyToProjectMonitorPings', 'pluginName'], true), ARRAY_FILTER_USE_KEY);
 
         $native = $this->code('src/native/Settings.php');
 
-        $this->assertSame(['securityString' => '$PROJECTMONITOR_SECURITYSTRING', 'replyToProjectMonitorPings' => true, 'pluginName' => null], $classic);
-        $this->assertStringContainsString("public ?string \$securityString = '\$PROJECTMONITOR_SECURITYSTRING';", $native);
+        $this->assertSame(['accessKey' => '$PROJECTMONITOR_ACCESSKEY', 'replyToProjectMonitorPings' => true, 'pluginName' => null], $classic);
+        $this->assertStringContainsString("public ?string \$accessKey = '\$PROJECTMONITOR_ACCESSKEY';", $native);
         $this->assertStringContainsString('public bool $replyToProjectMonitorPings = true;', $native);
         $this->assertStringContainsString('public ?string $pluginName = null;', $native);
     }

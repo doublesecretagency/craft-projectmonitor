@@ -4,21 +4,21 @@ description: A complete reference of the health report each site sends back, inc
 
 # Report Format
 
-When a site is pinged with the correct security string, it answers with a **health report** in JSON. This page covers everything in that report.
+When a site is pinged with the correct access key, it answers with a **health report** in JSON. This page covers everything in that report.
 
 ## The Request
 
-Each ping is a simple `GET` request, with the security string in a header:
+Each ping is a simple `GET` request, with the access key in a header:
 
 ```
 GET https://www.example.com/actions/project-monitor/status
-X-Project-Monitor-Security-String: <security string>
+X-Project-Monitor-Access-Key: <access key>
 ```
 
 To test a site by hand, you can send the same request with `curl`:
 
 ```sh
-curl -H "X-Project-Monitor-Security-String: <security string>" https://www.example.com/actions/project-monitor/status
+curl -H "X-Project-Monitor-Access-Key: <access key>" https://www.example.com/actions/project-monitor/status
 ```
 
 ## Responses
@@ -26,12 +26,12 @@ curl -H "X-Project-Monitor-Security-String: <security string>" https://www.examp
 | Status | Error Code                       | Meaning                                                                              |
 |:-------|:---------------------------------|:-------------------------------------------------------------------------------------|
 | `200`  |                                  | Success. The body is the health report.                                              |
-| `403`  | `invalid_security_string`        | The security string doesn't match.                                                   |
+| `403`  | `invalid_access_key`        | The access key doesn't match.                                                   |
 | `403`  | `replies_disabled`               | The site has turned off [**Answer pings**](/getting-started/settings#answer-pings).  |
-| `503`  | `security_string_not_configured` | The site doesn't have a security string of its own.                                  |
+| `503`  | `access_key_not_configured` | The site doesn't have an access key of its own.                                  |
 | `404`  |                                  | Project Monitor isn't installed, or isn't enabled.                                   |
 
-Each error code comes back as a small JSON object (ie: `{"error": "invalid_security_string"}`). A successful report is sent with a `Cache-Control: no-store` header.
+Each error code comes back as a small JSON object (ie: `{"error": "invalid_access_key"}`). A successful report is sent with a `Cache-Control: no-store` header.
 
 ## Example
 

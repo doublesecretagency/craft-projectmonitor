@@ -97,7 +97,7 @@ class ProjectElementTest extends TestCase
         $defaults = (new ReflectionClass(Project::class))->getDefaultProperties();
 
         $this->assertNull($defaults['projectUrl']);
-        $this->assertNull($defaults['securityString']);
+        $this->assertNull($defaults['accessKey']);
         $this->assertFalse($defaults['isSelf']);
 
         // `url` is Element's own (through getUrl()), so the address can't use it
@@ -122,7 +122,7 @@ class ProjectElementTest extends TestCase
         $method = new ReflectionMethod(Project::class, 'defineDefaultTableAttributes');
         $method->setAccessible(true);
 
-        $this->assertSame(['status', 'projectUrl', 'securityString'], $method->invoke(null, '*'));
+        $this->assertSame(['status', 'projectUrl', 'accessKey'], $method->invoke(null, '*'));
     }
 
     public function testTheClassicQueryIsTheClassicProjectQuery(): void
@@ -138,13 +138,13 @@ class ProjectElementTest extends TestCase
         return [
             'ref handle' => ["return 'project';"],
             'custom url attribute' => ['public ?string $projectUrl = null;'],
-            'custom string attribute' => ['public ?string $securityString = null;'],
+            'custom string attribute' => ['public ?string $accessKey = null;'],
             'custom self attribute' => ['public bool $isSelf = false;'],
             'permissions need pro' => ["if (!ProjectMonitor::getInstance()->isPro()) {\n            return false;\n        }"],
             'structure source' => ["'structureId' => static::structureId(),"],
             'structure order' => ["'defaultSort' => ['structure', 'asc'],"],
             'one source' => ["'key' => '*',"],
-            'default columns' => ["return ['status', 'projectUrl', 'securityString'];"],
+            'default columns' => ["return ['status', 'projectUrl', 'accessKey'];"],
             'status action' => ['SetStatus::class,'],
             'post edit url' => ["('project-monitor/projects')"],
             'structure looked up by uid' => ['getStructureByUid(Store::STRUCTURE_UID)'],
@@ -177,7 +177,7 @@ class ProjectElementTest extends TestCase
 
     public function testCanViewNeedsViewProjectsOnBothLayers(): void
     {
-        // The security string has its own permission, so viewing no longer needs Save
+        // The access key has its own permission, so viewing no longer needs Save
         $this->assertMatchesRegularExpression('/^\{\s*return static::_?userCan\(\$user, ProjectMonitor::PERMISSION_VIEW\);\s*\}$/', Source::method($this->classic, 'canView'));
         $this->assertMatchesRegularExpression('/^\{\s*return static::_?userCan\(\$user, ProjectMonitor::PERMISSION_VIEW\);\s*\}$/', Source::method($this->native, 'canView'));
     }
@@ -196,7 +196,7 @@ class ProjectElementTest extends TestCase
         preg_match_all("/'(\w+)' => \['label' =>/", Source::method($this->classic, 'defineTableAttributes'), $classic);
         preg_match_all("/'(\w+)' => \['label' =>/", Source::method($this->native, 'defineTableAttributes'), $native);
 
-        $this->assertSame(['projectUrl', 'securityString'], $classic[1]);
+        $this->assertSame(['projectUrl', 'accessKey'], $classic[1]);
         $this->assertSame($classic[1], $native[1]);
     }
 
@@ -208,7 +208,7 @@ class ProjectElementTest extends TestCase
             $this->assertStringContainsString("'Not needed'", $code, $layer);
             $this->assertStringContainsString("'Set'", $code, $layer);
             $this->assertStringContainsString("'Missing'", $code, $layer);
-            $this->assertStringNotContainsString('Html::encode($this->securityString)', $code, $layer);
+            $this->assertStringNotContainsString('Html::encode($this->accessKey)', $code, $layer);
         }
     }
 
@@ -247,7 +247,7 @@ class ProjectElementTest extends TestCase
     {
         $uuid = '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/';
 
-        $this->assertSame(['tab', 'title', 'projectUrl', 'securityString'], array_keys(Projects::LAYOUT_UIDS));
+        $this->assertSame(['tab', 'title', 'projectUrl', 'accessKey'], array_keys(Projects::LAYOUT_UIDS));
         foreach (Projects::LAYOUT_UIDS as $key => $uid) {
             $this->assertMatchesRegularExpression($uuid, $uid, $key);
         }
@@ -266,12 +266,12 @@ class ProjectElementTest extends TestCase
 
     public function testBothLayoutsHaveTheSameFieldsInTheSameOrder(): void
     {
-        $pattern = '/new (TitleField|TextField|SecurityStringField)\(\[/';
+        $pattern = '/new (TitleField|TextField|AccessKeyField)\(\[/';
 
         preg_match_all($pattern, Source::method($this->classic, 'getFieldLayout'), $classic);
         preg_match_all($pattern, Source::method($this->native, 'getFieldLayout'), $native);
 
-        $this->assertSame(['TitleField', 'TextField', 'SecurityStringField'], $classic[1]);
+        $this->assertSame(['TitleField', 'TextField', 'AccessKeyField'], $classic[1]);
         $this->assertSame($classic[1], $native[1]);
     }
 
@@ -282,10 +282,10 @@ class ProjectElementTest extends TestCase
         }
     }
 
-    public function testEachLayerUsesItsOwnSecurityStringField(): void
+    public function testEachLayerUsesItsOwnAccessKeyField(): void
     {
-        $this->assertStringContainsString('use doublesecretagency\projectmonitor\classic\fieldlayoutelements\SecurityStringField;', $this->classic);
-        $this->assertStringContainsString('use doublesecretagency\projectmonitor\native\Elements\SecurityStringField;', $this->native);
+        $this->assertStringContainsString('use doublesecretagency\projectmonitor\classic\fieldlayoutelements\AccessKeyField;', $this->classic);
+        $this->assertStringContainsString('use doublesecretagency\projectmonitor\native\Elements\AccessKeyField;', $this->native);
     }
 
     // ========================================================================= //
@@ -300,30 +300,30 @@ class ProjectElementTest extends TestCase
             $this->assertStringContainsString('Projects::validate(', $code, $layer);
             $this->assertStringContainsString('Projects::normalize([', $code, $layer);
             $this->assertStringContainsString("'name' => (\$this->", $code, $layer);
-            $this->assertStringContainsString("['min' => SecurityString::MIN_LENGTH]", $code, $layer);
+            $this->assertStringContainsString("['min' => AccessKey::MIN_LENGTH]", $code, $layer);
         }
 
         // The element's `projectUrl` is the shared rules' `url`
         $this->assertStringContainsString("\$key = ('projectUrl' === \$attribute ? 'url' : \$attribute);", $classic);
         $this->assertStringContainsString("\$this->sharedRule('projectUrl', 'url', \$live)", $native);
-        $this->assertStringContainsString("\$this->sharedRule('securityString', 'securityString', \$live)", $native);
+        $this->assertStringContainsString("\$this->sharedRule('accessKey', 'accessKey', \$live)", $native);
     }
 
     public function testBothLayersTrimThePostedValues(): void
     {
-        $this->assertStringContainsString("\$rules[] = [['projectUrl', 'securityString'], 'trim'];", $this->classic);
-        $this->assertStringContainsString("foreach (['projectUrl', 'securityString'] as \$attribute)", Source::code('src/native/Elements/ProjectRules.php'));
+        $this->assertStringContainsString("\$rules[] = [['projectUrl', 'accessKey'], 'trim'];", $this->classic);
+        $this->assertStringContainsString("foreach (['projectUrl', 'accessKey'] as \$attribute)", Source::code('src/native/Elements/ProjectRules.php'));
     }
 
     public function testOnlyTheUrlAndStringArePostable(): void
     {
         // isSelf decides whether a ping skips HTTP, so it must never be posted
-        $this->assertStringContainsString("\$rules[] = [['projectUrl', 'securityString'], 'safe'];", $this->classic);
+        $this->assertStringContainsString("\$rules[] = [['projectUrl', 'accessKey'], 'safe'];", $this->classic);
         $this->assertDoesNotMatchRegularExpression("/'isSelf'[^\\n]*'safe'/", $this->classic);
 
         // On Craft 6 every rule key is postable, so the rules name exactly the two attributes
         preg_match_all("/\\\$rules\['(\w+)'\]\s*=/", Source::code('src/native/Elements/ProjectRules.php'), $keys);
-        $this->assertSame(['projectUrl', 'securityString'], $keys[1]);
+        $this->assertSame(['projectUrl', 'accessKey'], $keys[1]);
 
         // Craft 6 sets any public property from a request, so the element drops isSelf itself
         $this->assertMatchesRegularExpression("/unset\(\\\$values\['isSelf'\]\);[\s\S]*parent::setAttributesFromRequest\(\\\$values\);/", Source::method($this->native, 'setAttributesFromRequest'));
@@ -335,7 +335,7 @@ class ProjectElementTest extends TestCase
             $save = Source::method($code, 'afterSave');
 
             $this->assertStringContainsString("'projectUrl' =>", $save, $layer);
-            $this->assertStringContainsString("'securityString' => (('' === trim((string) \$this->securityString)) ? null :", $save, $layer);
+            $this->assertStringContainsString("'accessKey' => (('' === trim((string) \$this->accessKey)) ? null :", $save, $layer);
             $this->assertStringContainsString("'isSelf' => \$this->isSelf,", $save, $layer);
             $this->assertStringContainsString('if (!$this->propagating)', $save, $layer);
         }
@@ -352,7 +352,7 @@ class ProjectElementTest extends TestCase
         $classic = Source::code('src/classic/elements/ProjectQuery.php');
         $native = Source::code('src/native/Elements/ProjectQuery.php');
 
-        foreach (['projectUrl', 'securityString', 'isSelf'] as $column) {
+        foreach (['projectUrl', 'accessKey', 'isSelf'] as $column) {
             $this->assertStringContainsString("\"{\$table}.{$column}\",", $classic, $column);
             $this->assertStringContainsString("\"{\$table}.{$column} as {$column}\",", $native, $column);
         }

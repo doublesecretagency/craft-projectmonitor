@@ -35,7 +35,7 @@ return new class extends Migration
             Schema::create(Store::PROJECTS, function (Blueprint $table) {
                 $table->integer('id')->primary();
                 $table->string('projectUrl');
-                $table->string('securityString')->nullable();
+                $table->string('accessKey')->nullable();
                 $table->boolean('isSelf')->default(false);
                 $table->dateTime('dateCreated');
                 $table->dateTime('dateUpdated');

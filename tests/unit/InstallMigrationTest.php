@@ -157,7 +157,7 @@ class InstallMigrationTest extends TestCase
         $this->assertSame([
             'id'             => '$this->integer()->notNull()',
             'projectUrl'     => '$this->string()->notNull()',
-            'securityString' => '$this->string()',
+            'accessKey' => '$this->string()',
             'isSelf'         => '$this->boolean()->notNull()->defaultValue(false)',
             'dateCreated'    => '$this->dateTime()->notNull()',
             'dateUpdated'    => '$this->dateTime()->notNull()',
@@ -294,11 +294,11 @@ class InstallMigrationTest extends TestCase
         }
     }
 
-    public function testThereIsOnlyTheInstallMigrationOnEachLayer(): void
+    public function testEachLayerHasTheSameMigrations(): void
     {
-        // A second migration needs a schema version bump on both plugin classes
-        $this->assertSame(['Install.php'], array_values(array_diff(scandir(Source::root().'/src/migrations'), ['.', '..'])));
-        $this->assertSame(['Install.php'], array_values(array_diff(scandir(Source::root().'/database/migrations'), ['.', '..'])));
+        // Every new migration needs a schema version bump on both plugin classes
+        $this->assertSame(['Install.php', 'm261204_000000_rename_to_access_key.php'], array_values(array_diff(scandir(Source::root().'/src/migrations'), ['.', '..'])));
+        $this->assertSame(['2026_12_04_000000_rename_to_access_key.php', 'Install.php'], array_values(array_diff(scandir(Source::root().'/database/migrations'), ['.', '..'])));
     }
 
 }

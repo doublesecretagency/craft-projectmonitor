@@ -15,8 +15,8 @@ namespace doublesecretagency\projectmonitor\native\Elements;
 
 use Closure;
 use CraftCms\Cms\Element\Validation\ElementRules;
+use doublesecretagency\projectmonitor\core\AccessKey;
 use doublesecretagency\projectmonitor\core\Projects;
-use doublesecretagency\projectmonitor\core\SecurityString;
 use doublesecretagency\projectmonitor\elements\Project;
 
 use function CraftCms\Cms\t;
@@ -40,7 +40,7 @@ class ProjectRules extends ElementRules
         parent::prepareForValidation();
 
         // Trim the posted values
-        foreach (['projectUrl', 'securityString'] as $attribute) {
+        foreach (['projectUrl', 'accessKey'] as $attribute) {
             if (is_string($this->subject->$attribute)) {
                 $this->subject->$attribute = trim($this->subject->$attribute);
             }
@@ -60,7 +60,7 @@ class ProjectRules extends ElementRules
 
         // Validate each attribute with the shared rules. Rule keys can be set from a request, so `isSelf` stays out.
         $rules['projectUrl'] = [($live ? 'required' : 'nullable'), 'string', 'max:255', $this->sharedRule('projectUrl', 'url', $live)];
-        $rules['securityString'] = ['nullable', 'string', 'max:255', $this->sharedRule('securityString', 'securityString', $live)];
+        $rules['accessKey'] = ['nullable', 'string', 'max:255', $this->sharedRule('accessKey', 'accessKey', $live)];
 
         // Return the rules
         return $rules;
@@ -86,12 +86,12 @@ class ProjectRules extends ElementRules
             $errors = Projects::validate(Projects::normalize([
                 'name' => ($this->subject->title ?: '-'),
                 'url' => $this->subject->projectUrl,
-                'securityString' => $this->subject->securityString,
+                'accessKey' => $this->subject->accessKey,
             ], (bool) $this->subject->isSelf));
 
             // If this attribute has an error, report it
             if (isset($errors[$key])) {
-                $fail(t($errors[$key], ['min' => SecurityString::MIN_LENGTH], 'project-monitor'));
+                $fail(t($errors[$key], ['min' => AccessKey::MIN_LENGTH], 'project-monitor'));
             }
         };
     }

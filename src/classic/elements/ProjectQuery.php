@@ -58,7 +58,7 @@ class ProjectQuery extends ElementQuery
         // Select its columns
         $this->query->select([
             "{$table}.projectUrl",
-            "{$table}.securityString",
+            "{$table}.accessKey",
             "{$table}.isSelf",
         ]);
 

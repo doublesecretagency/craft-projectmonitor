@@ -27,9 +27,9 @@ use CraftCms\Cms\User\Elements\User;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
 use doublesecretagency\projectmonitor\core\Projects;
 use doublesecretagency\projectmonitor\core\Store;
+use doublesecretagency\projectmonitor\native\Elements\AccessKeyField;
 use doublesecretagency\projectmonitor\native\Elements\ProjectQuery;
 use doublesecretagency\projectmonitor\native\Elements\ProjectRules;
-use doublesecretagency\projectmonitor\native\Elements\SecurityStringField;
 use doublesecretagency\projectmonitor\ProjectMonitor;
 use Illuminate\Support\Facades\DB;
 use Stringable;
@@ -57,7 +57,7 @@ class Project extends Element
     /**
      * @var string|null String which the site expects with each ping.
      */
-    public ?string $securityString = null;
+    public ?string $accessKey = null;
 
     /**
      * @var bool Whether this is the project for this site.
@@ -207,12 +207,12 @@ class Project extends Element
     }
 
     /**
-     * Exports include every security string, so they need View security strings.
+     * Exports include every access key, so they need View access keys.
      */
     protected static function defineExporters(string $source): array
     {
-        // If the user can't see security strings, offer no exports
-        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
+        // If the user can't see access keys, offer no exports
+        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {
             return [];
         }
 
@@ -242,22 +242,22 @@ class Project extends Element
     {
         return [
             'projectUrl' => ['label' => t('URL', category: 'project-monitor')],
-            'securityString' => ['label' => t('Security String', category: 'project-monitor')],
+            'accessKey' => ['label' => t('Access Key', category: 'project-monitor')],
         ];
     }
 
     protected static function defineDefaultTableAttributes(string $source): array
     {
-        return ['status', 'projectUrl', 'securityString'];
+        return ['status', 'projectUrl', 'accessKey'];
     }
 
     protected function attributeHtml(string $attribute): string|Stringable
     {
         return match ($attribute) {
             'projectUrl' => ($this->projectUrl ? Html::tag('code', Html::encode($this->projectUrl)) : ''),
-            'securityString' => match (true) {
+            'accessKey' => match (true) {
                 $this->isSelf => Html::tag('span', t('Not needed', category: 'project-monitor'), ['class' => 'light']),
-                (bool) $this->securityString => t('Set', category: 'project-monitor'),
+                (bool) $this->accessKey => t('Set', category: 'project-monitor'),
                 default => Html::tag('span', t('Missing', category: 'project-monitor'), ['class' => 'error']),
             },
             default => parent::attributeHtml($attribute),
@@ -284,11 +284,11 @@ class Project extends Element
                         'required' => true,
                         'uid' => Projects::LAYOUT_UIDS['projectUrl'],
                     ]),
-                    new SecurityStringField([
-                        'attribute' => 'securityString',
-                        'label' => t('Security String', category: 'project-monitor'),
-                        'instructions' => t('Must match the security string set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECTMONITOR_SECURITYSTRING.', category: 'project-monitor'),
-                        'uid' => Projects::LAYOUT_UIDS['securityString'],
+                    new AccessKeyField([
+                        'attribute' => 'accessKey',
+                        'label' => t('Access Key', category: 'project-monitor'),
+                        'instructions' => t('Must match the access key set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECTMONITOR_ACCESSKEY.', category: 'project-monitor'),
+                        'uid' => Projects::LAYOUT_UIDS['accessKey'],
                     ]),
                 ),
             );
@@ -355,16 +355,16 @@ class Project extends Element
 
     /**
      * Never take `isSelf` from a request, since it decides whether a ping skips HTTP.
-     * Without View security strings, a posted string is ignored too, so the stored one survives.
+     * Without View access keys, a posted key is ignored too, so the stored one survives.
      */
     public function setAttributesFromRequest(array $values): void
     {
         // Drop the protected attribute
         unset($values['isSelf']);
 
-        // If the user can't see security strings, drop it
-        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
-            unset($values['securityString']);
+        // If the user can't see access keys, drop it
+        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {
+            unset($values['accessKey']);
         }
 
         // Run parent method
@@ -388,9 +388,9 @@ class Project extends Element
         // Set the structure ID for afterSave()
         $this->structureId = static::structureId();
 
-        // This site's own project never stores a string
+        // This site's own project never stores a key
         if ($this->isSelf) {
-            $this->securityString = null;
+            $this->accessKey = null;
         }
 
         // Run parent method
@@ -408,7 +408,7 @@ class Project extends Element
             // Get the columns
             $columns = [
                 'projectUrl' => (string) $this->projectUrl,
-                'securityString' => (('' === trim((string) $this->securityString)) ? null : trim((string) $this->securityString)),
+                'accessKey' => (('' === trim((string) $this->accessKey)) ? null : trim((string) $this->accessKey)),
                 'isSelf' => $this->isSelf,
                 'dateUpdated' => $now,
             ];

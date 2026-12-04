@@ -1,4 +1,4 @@
-// Answers the "Generate random string" field action on Craft 6.
+// Answers the "Generate random key" field action on Craft 6.
 (() => {
 
     // If already listening, bail
@@ -7,10 +7,10 @@
     }
     window.projectMonitorGenerateNative = true;
 
-    // Fill the security string input when the field action fires
+    // Fill the access key input when the field action fires
     window.addEventListener('project-monitor:generate', (event) => {
         // Get the action's settings
-        const {attribute = 'securityString', characters = '', length = 32, confirm: question = ''} = event.detail || {};
+        const {attribute = 'accessKey', characters = '', length = 32, confirm: question = ''} = event.detail || {};
 
         // Get the input, plain or namespaced
         const input = document.querySelector(`input[name="${attribute}"], input[name$="[${attribute}]"]`);
@@ -20,7 +20,7 @@
             return;
         }
 
-        // If replacing an existing string and not confirmed, bail
+        // If replacing an existing key and not confirmed, bail
         if (input.value.trim() && !window.confirm(question)) {
             return;
         }
@@ -28,7 +28,7 @@
         // Get the largest byte value which maps evenly onto the characters
         const limit = 256 - (256 % characters.length);
 
-        // Build the random string
+        // Build the random key
         let string = '';
         while (string.length < length) {
             for (const byte of crypto.getRandomValues(new Uint8Array(length))) {

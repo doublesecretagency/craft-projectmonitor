@@ -16,16 +16,16 @@ use craft\base\ElementInterface;
 use craft\fieldlayoutelements\TextField;
 use craft\helpers\Cp;
 use craft\helpers\Html;
-use doublesecretagency\projectmonitor\core\SecurityString;
+use doublesecretagency\projectmonitor\core\AccessKey;
 use doublesecretagency\projectmonitor\elements\Project;
 use doublesecretagency\projectmonitor\ProjectMonitor;
 
 /**
- * The security string input, with a button which generates one, on Craft 4 and 5.
+ * The access key input, with a button which generates one, on Craft 4 and 5.
  *
  * @since 1.0.0
  */
-class SecurityStringField extends TextField
+class AccessKeyField extends TextField
 {
 
     /**
@@ -33,13 +33,13 @@ class SecurityStringField extends TextField
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
-        // This site's own project doesn't need a security string
+        // This site's own project doesn't need an access key
         if ($element && !empty($element->isSelf)) {
             return null;
         }
 
-        // If the user can't see security strings, only say whether one is set
-        if ($element && !Project::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
+        // If the user can't see access keys, only say whether one is set
+        if ($element && !Project::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {
             return Cp::fieldHtml(Html::textInput('', static::status($element), ['class' => 'text fullwidth', 'disabled' => true]), [
                 'label' => $this->label(),
             ]);
@@ -63,13 +63,13 @@ class SecurityStringField extends TextField
         }
 
         // Add the button
-        $html .= Html::tag('div', Html::button(Craft::t('project-monitor', 'Generate random string'), [
+        $html .= Html::tag('div', Html::button(Craft::t('project-monitor', 'Generate random key'), [
             'class' => 'btn small',
             'data' => [
                 'pm-generate' => true,
-                'characters' => SecurityString::CHARACTERS,
-                'length' => SecurityString::LENGTH,
-                'confirm' => Craft::t('project-monitor', 'Replace the current security string? The site will need the new one too.'),
+                'characters' => AccessKey::CHARACTERS,
+                'length' => AccessKey::LENGTH,
+                'confirm' => Craft::t('project-monitor', 'Replace the current access key? The site will need the new one too.'),
             ],
         ]), ['style' => 'margin-top: 7px;']);
 
@@ -81,18 +81,18 @@ class SecurityStringField extends TextField
     }
 
     /**
-     * Get whether a project's security string is set, in words.
+     * Get whether a project's access key is set, in words.
      *
      * @param ElementInterface $element
      * @return string
      */
     public static function status(ElementInterface $element): string
     {
-        return (trim((string) ($element->securityString ?? '')) !== '' ? Craft::t('project-monitor', 'Set') : Craft::t('project-monitor', 'Missing'));
+        return (trim((string) ($element->accessKey ?? '')) !== '' ? Craft::t('project-monitor', 'Set') : Craft::t('project-monitor', 'Missing'));
     }
 
     /**
-     * The script which fills the input with a new string, shared with Craft 6.
+     * The script which fills the input with a new key, shared with Craft 6.
      *
      * @return string
      */

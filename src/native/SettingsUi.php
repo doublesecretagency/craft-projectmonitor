@@ -56,12 +56,12 @@ class SettingsUi
         // Return the settings page
         return Ui::make([
             $this->field(
-                'securityString',
+                'accessKey',
                 $overrides,
                 Field::make(
-                    t('Security String', category: 'project-monitor'),
-                    Text::make('securityString')->monospace()->autocomplete(false)
-                )->instructions(t('Outside pings must carry this string to get an answer.', category: 'project-monitor'))
+                    t('Access Key', category: 'project-monitor'),
+                    Text::make('accessKey')->monospace()->autocomplete(false)
+                )->instructions(t('Outside pings must carry this key to get an answer.', category: 'project-monitor'))
                     ->tip(t('This can be set to an environment variable.', category: 'project-monitor'))
             ),
             $this->field(

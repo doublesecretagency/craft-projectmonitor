@@ -79,17 +79,17 @@ class Monitor
     // ========================================================================= //
 
     /**
-     * Get the security string a project's pings carry.
+     * Get the access key a project's pings carry.
      *
      * @param array $project
      * @return string|null
      */
-    public function securityString(array $project): ?string
+    public function accessKey(array $project): ?string
     {
-        // Get the trimmed security string
-        $value = trim((string) ($project['securityString'] ?? null));
+        // Get the trimmed access key
+        $value = trim((string) ($project['accessKey'] ?? null));
 
-        // Return the security string, if there is one
+        // Return the access key, if there is one
         return ('' === $value ? null : $value);
     }
 
@@ -111,7 +111,7 @@ class Monitor
         return $this->_store->insertProject([
             'name'           => ('' !== trim($name) ? trim($name) : 'This site'),
             'url'            => (Pings::host($url) ?? ''),
-            'securityString' => null,
+            'accessKey' => null,
             'isSelf'         => true,
             'enabled'        => true,
         ]);
@@ -216,7 +216,7 @@ class Monitor
         try {
             $response = ($this->_client)()->request('GET', Pings::endpointUrl($project['url']), [
                 'headers'         => [
-                    Pings::HEADER => $this->securityString($project),
+                    Pings::HEADER => $this->accessKey($project),
                     'Accept'      => 'application/json',
                 ],
                 'timeout'         => 15,
@@ -385,7 +385,7 @@ class Monitor
     /**
      * Ping this site's own project without leaving the site.
      *
-     * Skips HTTP, the security string and the reply setting, since nothing is being answered.
+     * Skips HTTP, the access key and the reply setting, since nothing is being answered.
      *
      * @param int $pingId
      * @return void
@@ -430,9 +430,9 @@ class Monitor
             return Pings::ERROR_NO_URL;
         }
 
-        // If there's no security string, flag it
-        if (!$this->securityString($project)) {
-            return Pings::ERROR_NO_SECURITY_STRING;
+        // If there's no access key, flag it
+        if (!$this->accessKey($project)) {
+            return Pings::ERROR_NO_ACCESS_KEY;
         }
 
         // It's ready

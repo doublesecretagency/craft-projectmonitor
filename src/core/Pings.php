@@ -31,9 +31,9 @@ class Pings
     public const ENDPOINT = 'actions/project-monitor/status';
 
     /**
-     * @var string Request header which carries the security string.
+     * @var string Request header which carries the access key.
      */
-    public const HEADER = 'X-Project-Monitor-Security-String';
+    public const HEADER = 'X-Project-Monitor-Access-Key';
 
     /**
      * @var int Number of pings to keep for each project.
@@ -56,9 +56,9 @@ class Pings
     public const STATUS_ERROR = 'error';
 
     /**
-     * @var string Error code when the project has no security string.
+     * @var string Error code when the project has no access key.
      */
-    public const ERROR_NO_SECURITY_STRING = 'no_security_string';
+    public const ERROR_NO_ACCESS_KEY = 'no_access_key';
 
     /**
      * @var string Error code when the project has no usable URL.
@@ -86,14 +86,14 @@ class Pings
     public const ERROR_STALLED = 'stalled';
 
     /**
-     * @var string Error code sent when the site has no security string of its own.
+     * @var string Error code sent when the site has no access key of its own.
      */
-    public const REPLY_NOT_CONFIGURED = 'security_string_not_configured';
+    public const REPLY_NOT_CONFIGURED = 'access_key_not_configured';
 
     /**
-     * @var string Error code sent when the security strings don't match.
+     * @var string Error code sent when the access keys don't match.
      */
-    public const REPLY_INVALID = 'invalid_security_string';
+    public const REPLY_INVALID = 'invalid_access_key';
 
     /**
      * @var string Error code sent when the site has stopped answering pings.
@@ -147,7 +147,7 @@ class Pings
     /**
      * Get the URL of the status endpoint on a monitored site.
      *
-     * Always https, so the security string never travels in the clear.
+     * Always https, so the access key never travels in the clear.
      *
      * @param string|null $url The project URL.
      * @return string|null
@@ -206,10 +206,10 @@ class Pings
 
         // Get the message for each known error
         $messages = [
-            static::ERROR_NO_SECURITY_STRING => 'This project has no security string yet.',
+            static::ERROR_NO_ACCESS_KEY => 'This project has no access key yet.',
             static::ERROR_NO_URL             => 'This project has no valid URL.',
-            static::REPLY_NOT_CONFIGURED     => 'The site has no security string of its own. Set one in its Project Monitor settings.',
-            static::REPLY_INVALID            => 'The security string doesn\'t match the one set on the site.',
+            static::REPLY_NOT_CONFIGURED     => 'The site has no access key of its own. Set one in its Project Monitor settings.',
+            static::REPLY_INVALID            => 'The access key doesn\'t match the one set on the site.',
             static::REPLY_DISABLED           => 'The site has stopped answering pings.',
             'http_404'                       => 'Project Monitor isn\'t installed on the site, or isn\'t enabled.',
             static::ERROR_UNREACHABLE        => 'The site didn\'t respond.',

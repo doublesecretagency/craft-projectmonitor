@@ -28,7 +28,7 @@ features:
     details: See the Craft version, PHP version, database, plugins, available updates, and queue of each site you manage.
   - icon: 🔒
     title: Private by Default
-    details: A site only answers a ping which carries its own security string. The report contains versions and counts, never content or personal data.
+    details: A site only answers a ping which carries its own access key. The report contains versions and counts, never content or personal data.
   - icon: 🧩
     title: Craft 4, 5 & 6
     details: One plugin for every site in your portfolio, from Craft 4 all the way up to the Craft 6 beta.

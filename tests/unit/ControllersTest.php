@@ -25,7 +25,7 @@ require_once __DIR__.'/support/Source.php';
 /**
  * Who may call what: the controllers and routes of both layers.
  *
- * The status endpoint answers anyone (the security string is its lock). Everything else
+ * The status endpoint answers anyone (the access key is its lock). Everything else
  * needs Pro and access to the plugin, and anything that changes state needs a POST. A
  * check dropped from one layer leaves that layer open while the other still looks right.
  *
@@ -247,7 +247,7 @@ class ControllersTest extends TestCase
 
             $this->assertStringContainsString('Reply::check(', $code, $path);
             $this->assertStringContainsString('$plugin->getSettings()->replyToProjectMonitorPings,', $code, $path);
-            $this->assertStringContainsString('$plugin->getOwnSecurityString(),', $code, $path);
+            $this->assertStringContainsString('$plugin->getOwnAccessKey(),', $code, $path);
             $this->assertStringContainsString("['error' => \$refusal['error']] : Health::compile()", $code, $path);
         }
     }

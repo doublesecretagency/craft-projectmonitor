@@ -20,14 +20,14 @@ class ProjectsTest extends TestCase
 
     public function testValuesAreTrimmedAndCast(): void
     {
-        $columns = Projects::normalize(['name' => '  Acme  ', 'url' => ' https://acme.com ', 'securityString' => ' abcdefghijklmnop ', 'enabled' => '1']);
+        $columns = Projects::normalize(['name' => '  Acme  ', 'url' => ' https://acme.com ', 'accessKey' => ' abcdefghijklmnop ', 'enabled' => '1']);
 
-        $this->assertSame(['name' => 'Acme', 'url' => 'https://acme.com', 'securityString' => 'abcdefghijklmnop', 'enabled' => true], $columns);
+        $this->assertSame(['name' => 'Acme', 'url' => 'https://acme.com', 'accessKey' => 'abcdefghijklmnop', 'enabled' => true], $columns);
     }
 
     public function testABlankStringIsStoredAsNull(): void
     {
-        $this->assertNull(Projects::normalize(['securityString' => '   '])['securityString']);
+        $this->assertNull(Projects::normalize(['accessKey' => '   '])['accessKey']);
     }
 
     public function testAMissingCheckboxMeansDisabled(): void
@@ -39,12 +39,12 @@ class ProjectsTest extends TestCase
     public function testThisSitesProjectNeverStoresAString(): void
     {
         // Its pings use this site's own setting, so a posted string is ignored.
-        $this->assertNull(Projects::normalize(['securityString' => 'abcdefghijklmnop'], true)['securityString']);
+        $this->assertNull(Projects::normalize(['accessKey' => 'abcdefghijklmnop'], true)['accessKey']);
     }
 
     public function testAValidProjectHasNoErrors(): void
     {
-        $this->assertSame([], Projects::validate(Projects::normalize(['name' => 'Acme', 'url' => 'www.acme.com', 'securityString' => 'abcdefghijklmnop'])));
+        $this->assertSame([], Projects::validate(Projects::normalize(['name' => 'Acme', 'url' => 'www.acme.com', 'accessKey' => 'abcdefghijklmnop'])));
         $this->assertSame([], Projects::validate(Projects::normalize(['name' => 'Acme', 'url' => 'https://acme.com/'])));
     }
 
@@ -64,10 +64,10 @@ class ProjectsTest extends TestCase
 
     public function testABadlyShapedStringIsFlagged(): void
     {
-        $errors = Projects::validate(Projects::normalize(['name' => 'A', 'url' => 'a.com', 'securityString' => 'Short']));
+        $errors = Projects::validate(Projects::normalize(['name' => 'A', 'url' => 'a.com', 'accessKey' => 'Short']));
 
-        $this->assertSame(['securityString'], array_keys($errors));
-        $this->assertStringContainsString('{min}', $errors['securityString']);
+        $this->assertSame(['accessKey'], array_keys($errors));
+        $this->assertStringContainsString('{min}', $errors['accessKey']);
     }
 
     public function testAnOverlongNameIsFlagged(): void

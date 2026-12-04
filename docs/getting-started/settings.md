@@ -10,22 +10,22 @@ Project Monitor can be configured from two places:
 
 Both editions share the same settings.
 
-## Security String
+## Access Key
 
 ```php
-'securityString' => '$PROJECTMONITOR_SECURITYSTRING',
+'accessKey' => '$PROJECTMONITOR_ACCESSKEY',
 ```
 
-_string_ - Defaults to `'$PROJECTMONITOR_SECURITYSTRING'`.
+_string_ - Defaults to `'$PROJECTMONITOR_ACCESSKEY'`.
 
-Outside pings must carry this string to get an answer. It must be **at least 16 characters**, using only **lowercase letters and digits**.
+Outside pings must carry this key to get an answer. It must be **at least 16 characters**, using only **lowercase letters and digits**.
 
-A Pro site doesn't need one to keep an eye on itself. The string only matters when another site pings this one.
+A Pro site doesn't need one to keep an eye on itself. The key only matters when another site pings this one.
 
 We highly recommend leaving this set to the environment variable, and keeping the actual value in your `.env` file:
 
 ```sh
-PROJECTMONITOR_SECURITYSTRING="paste-your-string-here"
+PROJECTMONITOR_ACCESSKEY="paste-your-key-here"
 ```
 
 Learn more about [setting up monitored sites...](/getting-started/monitored-sites)
@@ -72,7 +72,7 @@ It might look something like this...
 return [
 
     // Ping security (keep the value in .env)
-    'securityString' => '$PROJECTMONITOR_SECURITYSTRING',
+    'accessKey' => '$PROJECTMONITOR_ACCESSKEY',
 
     // Whether to answer pings at all
     'replyToProjectMonitorPings' => true,

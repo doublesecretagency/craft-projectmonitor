@@ -25,7 +25,7 @@ Each row shows:
 - **Status** - Whether the project is enabled or disabled.
 - **Name** - What to call the project on the monitor.
 - **URL** - The site's address.
-- **Security String** - Either **Set**, **Missing**, or **Not needed** (for this site's own project). The string itself is never shown here.
+- **Access Key** - Either **Set**, **Missing**, or **Not needed** (for this site's own project). The key itself is never shown here.
 
 ## Adding a Project
 
@@ -37,24 +37,24 @@ Each project has the following fields:
 
 - **Name** - What to call the project on the monitor.
 - **URL** - The site's address, like `https://www.example.com`. A bare hostname (ie: `www.example.com`) works too. Either way, pings always use https.
-- **Security String** - Must exactly match the [security string](/getting-started/monitored-sites) set on that site.
+- **Access Key** - Must exactly match the [access key](/getting-started/monitored-sites) set on that site.
 
 When you save, the project is checked to make sure:
 
 - The **URL** is a valid hostname or URL, with no spaces.
-- The **Security String** (if one is set) is **at least 16 characters**, using only **lowercase letters and numbers**.
+- The **Access Key** (if one is set) is **at least 16 characters**, using only **lowercase letters and numbers**.
 
-### Generate Random String
+### Generate Random Key
 
-Project Monitor can create a random 32-character security string for you. Where to find it depends on your version of Craft:
+Project Monitor can create a random 32-character access key for you. Where to find it depends on your version of Craft:
 
-- **Craft 4 & 5** - Click the **Generate random string** button under the Security String field.
-- **Craft 6** - Open the Security String field's action menu (the **...** beside the label), and select **Generate random string**.
+- **Craft 4 & 5** - Click the **Generate random key** button under the Access Key field.
+- **Craft 6** - Open the Access Key field's action menu (the **...** beside the label), and select **Generate random key**.
 
-If the project already has a string, you'll be asked before it gets replaced.
+If the project already has a key, you'll be asked before it gets replaced.
 
-:::warning Copy the string to the site
-If you generate a new string, be sure to add it to the monitored site's `.env` file too. Until both sides match, the site will turn away every ping.
+:::warning Copy the key to the site
+If you generate a new key, be sure to add it to the monitored site's `.env` file too. Until both sides match, the site will turn away every ping.
 :::
 
 ## Reordering Projects
@@ -73,7 +73,7 @@ A disabled project won't appear on the monitor, and won't be pinged by **Ping Al
 
 When Pro is installed, the site adds itself as the first project.
 
-This project has no **Security String** field. It checks on itself directly, without needing one.
+This project has no **Access Key** field. It checks on itself directly, without needing one.
 
 It can't be deleted, but it can be disabled.
 
@@ -87,6 +87,6 @@ Deleting a project also deletes its entire ping history.
 
 ## Who Can Manage Projects
 
-Anyone who can see the monitor can ping projects. Viewing, adding, editing, reordering, and deleting projects each have their own permission, and a project's security string has one too.
+Anyone who can see the monitor can ping projects. Viewing, adding, editing, reordering, and deleting projects each have their own permission, and a project's access key has one too.
 
 See [user permissions...](/projects/permissions)

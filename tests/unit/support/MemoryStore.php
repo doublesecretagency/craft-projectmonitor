@@ -61,7 +61,7 @@ class MemoryStore implements Store
         $id = ++$this->_id;
 
         // Add the project, with defaults like the real tables
-        $this->projects[$id] = ['id' => $id] + $columns + ['securityString' => null, 'isSelf' => false, 'enabled' => true];
+        $this->projects[$id] = ['id' => $id] + $columns + ['accessKey' => null, 'isSelf' => false, 'enabled' => true];
 
         // Return the ID
         return $id;

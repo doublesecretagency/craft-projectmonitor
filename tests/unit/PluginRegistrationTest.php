@@ -67,7 +67,7 @@ class PluginRegistrationTest extends TestCase
     public function testThePermissionHandlesArePrefixedWithThePluginHandle(): void
     {
         $this->assertSame('project-monitor-viewProjects', ProjectMonitor::PERMISSION_VIEW);
-        $this->assertSame('project-monitor-viewSecurityStrings', ProjectMonitor::PERMISSION_VIEW_STRINGS);
+        $this->assertSame('project-monitor-viewAccessKeys', ProjectMonitor::PERMISSION_VIEW_KEYS);
         $this->assertSame('project-monitor-createProjects', ProjectMonitor::PERMISSION_CREATE);
         $this->assertSame('project-monitor-saveProjects', ProjectMonitor::PERMISSION_SAVE);
         $this->assertSame('project-monitor-deleteProjects', ProjectMonitor::PERMISSION_DELETE);
@@ -78,7 +78,7 @@ class PluginRegistrationTest extends TestCase
         $defaults = (new ReflectionClass(ProjectMonitor::class))->getDefaultProperties();
 
         // Bumping the schema version without a migration desyncs installs
-        $this->assertSame('1.0.0', $defaults['schemaVersion']);
+        $this->assertSame('1.0.1', $defaults['schemaVersion']);
         $this->assertTrue($defaults['hasCpSettings']);
     }
 
@@ -91,11 +91,11 @@ class PluginRegistrationTest extends TestCase
             'lite edition' => ["EDITION_LITE = 'lite';"],
             'pro edition' => ["EDITION_PRO = 'pro';"],
             'view permission' => ["PERMISSION_VIEW = 'project-monitor-viewProjects';"],
-            'view strings permission' => ["PERMISSION_VIEW_STRINGS = 'project-monitor-viewSecurityStrings';"],
+            'view strings permission' => ["PERMISSION_VIEW_KEYS = 'project-monitor-viewAccessKeys';"],
             'create permission' => ["PERMISSION_CREATE = 'project-monitor-createProjects';"],
             'save permission' => ["PERMISSION_SAVE = 'project-monitor-saveProjects';"],
             'delete permission' => ["PERMISSION_DELETE = 'project-monitor-deleteProjects';"],
-            'schema version' => ["public string \$schemaVersion = '1.0.0';"],
+            'schema version' => ["public string \$schemaVersion = '1.0.1';"],
             'settings page' => ['public bool $hasCpSettings = true;'],
             'editions list' => ["return [\n            self::EDITION_LITE,\n            self::EDITION_PRO,\n        ];"],
             'pro check' => ['return $this->is(self::EDITION_PRO);'],
@@ -117,11 +117,11 @@ class PluginRegistrationTest extends TestCase
         $this->assertStringContainsString("return ('' !== \$name ? \$name : t('Project Monitor', category: 'project-monitor'));", $this->native);
     }
 
-    public function testBothLayersParseTheSecurityStringThroughTheSharedResolver(): void
+    public function testBothLayersParseTheAccessKeyThroughTheSharedResolver(): void
     {
         // The env var is parsed, then the shared rules decide whether it's usable
-        $this->assertStringContainsString('return SecurityString::resolve($raw, App::parseEnv($raw));', $this->classic);
-        $this->assertStringContainsString('return SecurityString::resolve($raw, Env::parse($raw));', $this->native);
+        $this->assertStringContainsString('return AccessKey::resolve($raw, App::parseEnv($raw));', $this->classic);
+        $this->assertStringContainsString('return AccessKey::resolve($raw, Env::parse($raw));', $this->native);
     }
 
     // ========================================================================= //
@@ -178,7 +178,7 @@ class PluginRegistrationTest extends TestCase
         $view = substr($init, strpos($init, 'self::PERMISSION_VIEW => ['));
         $this->assertStringContainsString("'label' => Craft::t('project-monitor', 'View projects'),", $view);
         $nested = substr($view, strpos($view, "'nested' => ["));
-        foreach (['PERMISSION_VIEW_STRINGS', 'PERMISSION_CREATE', 'PERMISSION_SAVE', 'PERMISSION_DELETE'] as $child) {
+        foreach (['PERMISSION_VIEW_KEYS', 'PERMISSION_CREATE', 'PERMISSION_SAVE', 'PERMISSION_DELETE'] as $child) {
             $this->assertStringContainsString("self::{$child} => [", $nested, $child);
         }
     }
@@ -192,7 +192,7 @@ class PluginRegistrationTest extends TestCase
 
         // View projects holds the other four, like Craft's own entry permissions
         $nested = substr($permissions, strpos($permissions, 'nested: collect(['));
-        foreach (['PERMISSION_VIEW_STRINGS', 'PERMISSION_CREATE', 'PERMISSION_SAVE', 'PERMISSION_DELETE'] as $child) {
+        foreach (['PERMISSION_VIEW_KEYS', 'PERMISSION_CREATE', 'PERMISSION_SAVE', 'PERMISSION_DELETE'] as $child) {
             $this->assertStringContainsString("new Permission(self::{$child},", $nested, $child);
         }
     }

@@ -26,7 +26,7 @@ class Projects
         'tab'            => '840bb41e-d1c3-420d-9f41-ee21b1c651ac',
         'title'          => '45147c55-983c-4f99-8fac-9f32d82c3395',
         'projectUrl'     => '3b60eff1-a923-4ab7-8d9d-ac6a45787587',
-        'securityString' => 'af77f81c-f38c-403b-8830-bea972cb795a',
+        'accessKey' => 'af77f81c-f38c-403b-8830-bea972cb795a',
     ];
 
     /**
@@ -38,14 +38,14 @@ class Projects
      */
     public static function normalize(array $values, bool $isSelf = false): array
     {
-        // Get the security string, never for this site's own project
-        $securityString = ($isSelf ? '' : trim((string) ($values['securityString'] ?? '')));
+        // Get the access key, never for this site's own project
+        $accessKey = ($isSelf ? '' : trim((string) ($values['accessKey'] ?? '')));
 
         // Return the tidy columns
         return [
             'name'           => trim((string) ($values['name'] ?? '')),
             'url'            => trim((string) ($values['url'] ?? '')),
-            'securityString' => ('' === $securityString ? null : $securityString),
+            'accessKey' => ('' === $accessKey ? null : $accessKey),
             'enabled'        => (bool) ($values['enabled'] ?? false),
         ];
     }
@@ -75,9 +75,9 @@ class Projects
             $errors['url'] = 'Enter a URL like https://www.example.com, or just the hostname.';
         }
 
-        // If the security string has the wrong shape, flag it
-        if (null !== $columns['securityString'] && !SecurityString::isValid($columns['securityString'])) {
-            $errors['securityString'] = 'Use at least {min} lowercase letters and numbers.';
+        // If the access key has the wrong shape, flag it
+        if (null !== $columns['accessKey'] && !AccessKey::isValid($columns['accessKey'])) {
+            $errors['accessKey'] = 'Use at least {min} lowercase letters and numbers.';
         }
 
         // Return the errors

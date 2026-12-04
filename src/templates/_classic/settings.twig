@@ -10,16 +10,16 @@
 {%- endmacro %}
 
 {{ forms.autosuggestField({
-    label: 'Security String'|t('project-monitor'),
-    instructions: 'Outside pings must carry this string to get an answer.'|t('project-monitor'),
+    label: 'Access Key'|t('project-monitor'),
+    instructions: 'Outside pings must carry this key to get an answer.'|t('project-monitor'),
     tip: 'This can be set to an environment variable.'|t('project-monitor'),
-    id: 'securityString',
-    name: 'securityString',
-    value: settings.securityString,
+    id: 'accessKey',
+    name: 'accessKey',
+    value: settings.accessKey,
     suggestEnvVars: true,
     class: 'code',
-    warning: _self.configWarning('securityString', overrides),
-    disabled: 'securityString' in overrides,
+    warning: _self.configWarning('accessKey', overrides),
+    disabled: 'accessKey' in overrides,
 }) }}
 
 {{ forms.lightswitchField({

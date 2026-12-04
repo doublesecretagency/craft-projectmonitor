@@ -167,7 +167,7 @@ class PingsTest extends TestCase
     public function testEveryKnownCodeHasItsOwnMessage(): void
     {
         $codes = [
-            Pings::ERROR_NO_SECURITY_STRING,
+            Pings::ERROR_NO_ACCESS_KEY,
             Pings::ERROR_NO_URL,
             Pings::REPLY_NOT_CONFIGURED,
             Pings::REPLY_INVALID,

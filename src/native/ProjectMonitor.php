@@ -21,9 +21,9 @@ use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
 use CraftCms\Cms\User\Data\Permission;
+use doublesecretagency\projectmonitor\core\AccessKey;
 use doublesecretagency\projectmonitor\core\Monitor;
 use doublesecretagency\projectmonitor\core\Releases;
-use doublesecretagency\projectmonitor\core\SecurityString;
 use doublesecretagency\projectmonitor\elements\Project;
 use doublesecretagency\projectmonitor\native\DbStore;
 use doublesecretagency\projectmonitor\native\Health;
@@ -65,9 +65,9 @@ class ProjectMonitor extends Plugin
     public const string PERMISSION_VIEW = 'project-monitor-viewProjects';
 
     /**
-     * @var string Permission to see and change each project's security string.
+     * @var string Permission to see and change each project's access key.
      */
-    public const string PERMISSION_VIEW_STRINGS = 'project-monitor-viewSecurityStrings';
+    public const string PERMISSION_VIEW_KEYS = 'project-monitor-viewAccessKeys';
 
     /**
      * @var string Permission to create projects.
@@ -87,7 +87,7 @@ class ProjectMonitor extends Plugin
     /**
      * @inheritdoc
      */
-    public string $schemaVersion = '1.0.0';
+    public string $schemaVersion = '1.0.1';
 
     /**
      * @inheritdoc
@@ -200,17 +200,28 @@ class ProjectMonitor extends Plugin
     }
 
     /**
-     * Get this site's own security string, with any env var parsed.
+     * Settings saved before the rename to Access Key still use the old name.
+     *
+     * @inheritdoc
+     */
+    public function setSettings(array $settings): void
+    {
+        // Run parent method, with any old setting names carried over
+        parent::setSettings(AccessKey::upgradeSettings($settings));
+    }
+
+    /**
+     * Get this site's own access key, with any env var parsed.
      *
      * @return string|null
      */
-    public function getOwnSecurityString(): ?string
+    public function getOwnAccessKey(): ?string
     {
         // Get the raw setting
-        $raw = $this->getSettings()->securityString;
+        $raw = $this->getSettings()->accessKey;
 
         // Return the usable value
-        return SecurityString::resolve($raw, Env::parse($raw));
+        return AccessKey::resolve($raw, Env::parse($raw));
     }
 
     /**
@@ -286,7 +297,7 @@ class ProjectMonitor extends Plugin
                 t('View projects', category: 'project-monitor'),
                 t('Allows viewing existing projects.', category: 'project-monitor'),
                 nested: collect([
-                    new Permission(self::PERMISSION_VIEW_STRINGS, t('View security strings', category: 'project-monitor'), t('Allows seeing and changing the security string of each project.', category: 'project-monitor')),
+                    new Permission(self::PERMISSION_VIEW_KEYS, t('View access keys', category: 'project-monitor'), t('Allows seeing and changing the access key of each project.', category: 'project-monitor')),
                     new Permission(self::PERMISSION_CREATE, t('Create projects', category: 'project-monitor')),
                     new Permission(self::PERMISSION_SAVE, t('Save projects', category: 'project-monitor'), t('Allows saving and reordering existing projects.', category: 'project-monitor')),
                     new Permission(self::PERMISSION_DELETE, t('Delete projects', category: 'project-monitor')),

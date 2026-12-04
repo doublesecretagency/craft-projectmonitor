@@ -23,8 +23,8 @@ class Reply
      * Decide whether a ping gets the health report, or which error.
      *
      * @param bool $enabled Whether the site answers pings at all.
-     * @param string|null $expected The site's own security string.
-     * @param string|null $provided The security string sent with the ping.
+     * @param string|null $expected The site's own access key.
+     * @param string|null $provided The access key sent with the ping.
      * @return array|null The `status` and `error` to send, or null to send the report.
      */
     public static function check(bool $enabled, ?string $expected, ?string $provided): ?array
@@ -34,13 +34,13 @@ class Reply
             return ['status' => 403, 'error' => Pings::REPLY_DISABLED];
         }
 
-        // If the site has no security string of its own, bail
+        // If the site has no access key of its own, bail
         if ('' === trim((string) $expected)) {
             return ['status' => 503, 'error' => Pings::REPLY_NOT_CONFIGURED];
         }
 
-        // If the security strings don't match, bail
-        if (!SecurityString::matches($expected, $provided)) {
+        // If the access keys don't match, bail
+        if (!AccessKey::matches($expected, $provided)) {
             return ['status' => 403, 'error' => Pings::REPLY_INVALID];
         }
 

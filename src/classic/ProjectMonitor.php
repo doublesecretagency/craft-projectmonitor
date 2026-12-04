@@ -27,9 +27,9 @@ use doublesecretagency\projectmonitor\classic\DbStore;
 use doublesecretagency\projectmonitor\classic\Health;
 use doublesecretagency\projectmonitor\classic\jobs\PingProject;
 use doublesecretagency\projectmonitor\classic\Settings;
+use doublesecretagency\projectmonitor\core\AccessKey;
 use doublesecretagency\projectmonitor\core\Monitor;
 use doublesecretagency\projectmonitor\core\Releases;
-use doublesecretagency\projectmonitor\core\SecurityString;
 use doublesecretagency\projectmonitor\elements\Project;
 use yii\base\Event;
 
@@ -59,9 +59,9 @@ class ProjectMonitor extends Plugin
     public const PERMISSION_VIEW = 'project-monitor-viewProjects';
 
     /**
-     * @var string Permission to see and change each project's security string.
+     * @var string Permission to see and change each project's access key.
      */
-    public const PERMISSION_VIEW_STRINGS = 'project-monitor-viewSecurityStrings';
+    public const PERMISSION_VIEW_KEYS = 'project-monitor-viewAccessKeys';
 
     /**
      * @var string Permission to create projects.
@@ -81,7 +81,7 @@ class ProjectMonitor extends Plugin
     /**
      * @inheritdoc
      */
-    public string $schemaVersion = '1.0.0';
+    public string $schemaVersion = '1.0.1';
 
     /**
      * @inheritdoc
@@ -160,9 +160,9 @@ class ProjectMonitor extends Plugin
                             'label' => Craft::t('project-monitor', 'View projects'),
                             'info' => Craft::t('project-monitor', 'Allows viewing existing projects.'),
                             'nested' => [
-                                self::PERMISSION_VIEW_STRINGS => [
-                                    'label' => Craft::t('project-monitor', 'View security strings'),
-                                    'info' => Craft::t('project-monitor', 'Allows seeing and changing the security string of each project.'),
+                                self::PERMISSION_VIEW_KEYS => [
+                                    'label' => Craft::t('project-monitor', 'View access keys'),
+                                    'info' => Craft::t('project-monitor', 'Allows seeing and changing the access key of each project.'),
                                 ],
                                 self::PERMISSION_CREATE => [
                                     'label' => Craft::t('project-monitor', 'Create projects'),
@@ -237,17 +237,28 @@ class ProjectMonitor extends Plugin
     }
 
     /**
-     * Get this site's own security string, with any env var parsed.
+     * Settings saved before the rename to Access Key still use the old name.
+     *
+     * @inheritdoc
+     */
+    public function setSettings(array $settings): void
+    {
+        // Run parent method, with any old setting names carried over
+        parent::setSettings(AccessKey::upgradeSettings($settings));
+    }
+
+    /**
+     * Get this site's own access key, with any env var parsed.
      *
      * @return string|null
      */
-    public function getOwnSecurityString(): ?string
+    public function getOwnAccessKey(): ?string
     {
         // Get the raw setting
-        $raw = $this->getSettings()->securityString;
+        $raw = $this->getSettings()->accessKey;
 
         // Return the usable value
-        return SecurityString::resolve($raw, App::parseEnv($raw));
+        return AccessKey::resolve($raw, App::parseEnv($raw));
     }
 
     /**

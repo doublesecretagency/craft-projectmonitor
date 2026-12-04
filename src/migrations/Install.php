@@ -42,7 +42,7 @@ class Install extends Migration
             $this->createTable($projects, [
                 'id'             => $this->integer()->notNull(),
                 'projectUrl'     => $this->string()->notNull(),
-                'securityString' => $this->string(),
+                'accessKey' => $this->string(),
                 'isSelf'         => $this->boolean()->notNull()->defaultValue(false),
                 'dateCreated'    => $this->dateTime()->notNull(),
                 'dateUpdated'    => $this->dateTime()->notNull(),

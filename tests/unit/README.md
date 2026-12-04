@@ -44,7 +44,7 @@ inside one test method is a smell.
 
 **Pure unit.** Real behavior, called directly. Everything in `src/core/`:
 `Monitor` (with `support/MemoryStore.php` and a mocked Guzzle client), `Pings`,
-`Reply`, `Projects` and `SecurityString`. Also the few element methods that
+`Reply`, `Projects` and `AccessKey`. Also the few element methods that
 never reach for Craft, like `canDelete()` on this site's own project.
 
 **Reflection and shape.** For the classic classes coupled to Craft's container:
@@ -76,8 +76,8 @@ Craft 4 can load.
 - Syntax or functions newer than PHP 8.0 in anything Craft 4 can load
   (`PhpFloorCompatibilityTest`, `DualLayerTest`)
 - Any `craft\` or `yii\` reference in the Craft 6 layer (`DualLayerTest`)
-- The ping, reply and security string rules themselves (`MonitorTest`,
-  `PingsTest`, `ReplyTest`, `SecurityStringTest`, `ProjectsTest`)
+- The ping, reply and access key rules themselves (`MonitorTest`,
+  `PingsTest`, `ReplyTest`, `AccessKeyTest`, `AccessKeyRenameTest`, `ProjectsTest`)
 
 ## What it does not catch
 

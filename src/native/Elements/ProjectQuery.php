@@ -42,7 +42,7 @@ class ProjectQuery extends ElementQuery
         $table = Store::PROJECTS;
         $this->query->addSelect([
             "{$table}.projectUrl as projectUrl",
-            "{$table}.securityString as securityString",
+            "{$table}.accessKey as accessKey",
             "{$table}.isSelf as isSelf",
         ]);
 

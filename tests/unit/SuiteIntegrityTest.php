@@ -144,6 +144,8 @@ class SuiteIntegrityTest extends TestCase
     public static function expectedTestFiles(): array
     {
         $files = [
+            'AccessKeyRenameTest.php',
+            'AccessKeyTest.php',
             'ControllersTest.php',
             'DualLayerTest.php',
             'InstallMigrationTest.php',
@@ -155,7 +157,6 @@ class SuiteIntegrityTest extends TestCase
             'ProjectsTest.php',
             'ReleasesTest.php',
             'ReplyTest.php',
-            'SecurityStringTest.php',
             'SettingsModelTest.php',
             'SuiteIntegrityTest.php',
             'TranslationCategoryTest.php',

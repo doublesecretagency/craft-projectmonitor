@@ -28,9 +28,9 @@ use craft\models\FieldLayoutTab;
 use yii\web\Response;
 use doublesecretagency\projectmonitor\classic\Compat;
 use doublesecretagency\projectmonitor\classic\elements\ProjectQuery;
-use doublesecretagency\projectmonitor\classic\fieldlayoutelements\SecurityStringField;
+use doublesecretagency\projectmonitor\classic\fieldlayoutelements\AccessKeyField;
+use doublesecretagency\projectmonitor\core\AccessKey;
 use doublesecretagency\projectmonitor\core\Projects;
-use doublesecretagency\projectmonitor\core\SecurityString;
 use doublesecretagency\projectmonitor\core\Store;
 use doublesecretagency\projectmonitor\ProjectMonitor;
 
@@ -52,7 +52,7 @@ class Project extends Element
     /**
      * @var string|null String which the site expects with each ping.
      */
-    public ?string $securityString = null;
+    public ?string $accessKey = null;
 
     /**
      * @var bool Whether this is the project for this site.
@@ -214,14 +214,14 @@ class Project extends Element
     }
 
     /**
-     * Exports include every security string, so they need View security strings.
+     * Exports include every access key, so they need View access keys.
      *
      * @inheritdoc
      */
     protected static function defineExporters(string $source): array
     {
-        // If the user can't see security strings, offer no exports
-        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
+        // If the user can't see access keys, offer no exports
+        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {
             return [];
         }
 
@@ -261,7 +261,7 @@ class Project extends Element
     {
         return [
             'projectUrl' => ['label' => Craft::t('project-monitor', 'URL')],
-            'securityString' => ['label' => Craft::t('project-monitor', 'Security String')],
+            'accessKey' => ['label' => Craft::t('project-monitor', 'Access Key')],
         ];
     }
 
@@ -270,7 +270,7 @@ class Project extends Element
      */
     protected static function defineDefaultTableAttributes(string $source): array
     {
-        return ['status', 'projectUrl', 'securityString'];
+        return ['status', 'projectUrl', 'accessKey'];
     }
 
     /**
@@ -306,19 +306,19 @@ class Project extends Element
         $rules = parent::defineRules();
 
         // Accept the posted values
-        $rules[] = [['projectUrl', 'securityString'], 'trim'];
-        $rules[] = [['projectUrl', 'securityString'], 'string', 'max' => 255];
-        $rules[] = [['projectUrl', 'securityString'], 'safe'];
+        $rules[] = [['projectUrl', 'accessKey'], 'trim'];
+        $rules[] = [['projectUrl', 'accessKey'], 'string', 'max' => 255];
+        $rules[] = [['projectUrl', 'accessKey'], 'safe'];
 
-        // Validate the URL and security string with the shared rules
-        $rules[] = [['projectUrl', 'securityString'], 'validateProject', 'skipOnEmpty' => false, 'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE]];
+        // Validate the URL and access key with the shared rules
+        $rules[] = [['projectUrl', 'accessKey'], 'validateProject', 'skipOnEmpty' => false, 'on' => [self::SCENARIO_DEFAULT, self::SCENARIO_LIVE]];
 
         // Return the rules
         return $rules;
     }
 
     /**
-     * Validate the URL and security string with the shared rules.
+     * Validate the URL and access key with the shared rules.
      *
      * @param string $attribute
      * @return void
@@ -329,7 +329,7 @@ class Project extends Element
         $columns = Projects::normalize([
             'name' => ($this->title ?: '-'),
             'url' => $this->projectUrl,
-            'securityString' => $this->securityString,
+            'accessKey' => $this->accessKey,
         ], $this->isSelf);
 
         // Get the errors
@@ -340,7 +340,7 @@ class Project extends Element
 
         // If this attribute has an error, add it
         if (isset($errors[$key])) {
-            $this->addError($attribute, Craft::t('project-monitor', $errors[$key], ['min' => SecurityString::MIN_LENGTH]));
+            $this->addError($attribute, Craft::t('project-monitor', $errors[$key], ['min' => AccessKey::MIN_LENGTH]));
         }
     }
 
@@ -374,12 +374,12 @@ class Project extends Element
                 'required' => true,
                 'uid' => Projects::LAYOUT_UIDS['projectUrl'],
             ]),
-            new SecurityStringField([
-                'attribute' => 'securityString',
-                'label' => Craft::t('project-monitor', 'Security String'),
-                'instructions' => Craft::t('project-monitor', 'Must match the security string set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECTMONITOR_SECURITYSTRING.'),
+            new AccessKeyField([
+                'attribute' => 'accessKey',
+                'label' => Craft::t('project-monitor', 'Access Key'),
+                'instructions' => Craft::t('project-monitor', 'Must match the access key set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECTMONITOR_ACCESSKEY.'),
                 'class' => 'code',
-                'uid' => Projects::LAYOUT_UIDS['securityString'],
+                'uid' => Projects::LAYOUT_UIDS['accessKey'],
             ]),
         ]);
         $layout->setTabs([$tab]);
@@ -464,15 +464,15 @@ class Project extends Element
     }
 
     /**
-     * Without View security strings, a posted string is ignored, so the stored one survives.
+     * Without View access keys, a posted key is ignored, so the stored one survives.
      *
      * @inheritdoc
      */
     public function setAttributesFromRequest(array $values): void
     {
-        // If the user can't see security strings, drop it
-        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
-            unset($values['securityString']);
+        // If the user can't see access keys, drop it
+        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {
+            unset($values['accessKey']);
         }
 
         // Run parent method
@@ -505,9 +505,9 @@ class Project extends Element
         // Set the structure ID for Element::attributes() and afterSave()
         $this->structureId = static::structureId();
 
-        // This site's own project never stores a string
+        // This site's own project never stores a key
         if ($this->isSelf) {
-            $this->securityString = null;
+            $this->accessKey = null;
         }
 
         // Run parent method
@@ -525,7 +525,7 @@ class Project extends Element
             // Get the columns
             $columns = [
                 'projectUrl' => $this->projectUrl,
-                'securityString' => (('' === trim((string) $this->securityString)) ? null : trim($this->securityString)),
+                'accessKey' => (('' === trim((string) $this->accessKey)) ? null : trim($this->accessKey)),
                 'isSelf' => $this->isSelf,
             ];
 
@@ -556,11 +556,11 @@ class Project extends Element
         switch ($attribute) {
             case 'projectUrl':
                 return ($this->projectUrl ? Html::tag('code', Html::encode($this->projectUrl)) : '');
-            case 'securityString':
+            case 'accessKey':
                 if ($this->isSelf) {
                     return Html::tag('span', Craft::t('project-monitor', 'Not needed'), ['class' => 'light']);
                 }
-                return ($this->securityString
+                return ($this->accessKey
                     ? Craft::t('project-monitor', 'Set')
                     : Html::tag('span', Craft::t('project-monitor', 'Missing'), ['class' => 'error']));
         }

@@ -11,7 +11,7 @@ Project Monitor needs to be installed on **every site** involved, but not every 
 - **Lite** _(free)_ - Install it on each site you want to monitor.
 - **Pro** - Install it on the one site which runs the [monitor](/monitor/).
 
-When Pro is installed, the site adds itself as the first [project](/projects/). It will start keeping an eye on itself right away, no security string required.
+When Pro is installed, the site adds itself as the first [project](/projects/). It will start keeping an eye on itself right away, no access key required.
 
 ## Requirements
 
@@ -88,4 +88,4 @@ Alternatively, you can visit the **Settings → Plugins** page to complete the i
 
 ## Next Steps
 
-Once the plugin is installed, give each monitored site its own [security string...](/getting-started/monitored-sites)
+Once the plugin is installed, give each monitored site its own [access key...](/getting-started/monitored-sites)

@@ -35,7 +35,7 @@ What else can it do? See the [complete documentation ➡️](https://plugins.dou
 
 ## Private by Default
 
-Each site only answers a ping which carries its own [security string](https://plugins.doublesecretagency.com/project-monitor/security). The string travels in a header, and always over https.
+Each site only answers a ping which carries its own [access key](https://plugins.doublesecretagency.com/project-monitor/security). The key travels in a header, and always over https.
 
 A health report contains versions and counts, never content or personal data. And Project Monitor never calls home.
 

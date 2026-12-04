@@ -12,29 +12,29 @@ While a project is failing, its row keeps the values from the last successful pi
 
 ## On Your Pro Site
 
-These problems can be fixed in the [project's settings](/projects/), on your Pro site. Changing a project's security string requires the **Save projects** and **View security strings** [permissions](/projects/permissions).
+These problems can be fixed in the [project's settings](/projects/), on your Pro site. Changing a project's access key requires the **Save projects** and **View access keys** [permissions](/projects/permissions).
 
-### This project has no security string yet.
+### This project has no access key yet.
 
-The project was saved without a security string. Edit the project, and add the same string which is set on the monitored site.
+The project was saved without an access key. Edit the project, and add the same key which is set on the monitored site.
 
 ### This project has no valid URL.
 
 The project's URL couldn't be read. Edit the project, and enter the site's address (ie: `www.example.com` or `https://www.example.com`).
 
-### The security string doesn't match the one set on the site.
+### The access key doesn't match the one set on the site.
 
-The site was reached, but it turned the ping away. The string on the project and the string on the site must be identical.
+The site was reached, but it turned the ping away. The key on the project and the key on the site must be identical.
 
-Double-check both values. Be sure the `.env` file on the monitored site contains the same string you entered for the project.
+Double-check both values. Be sure the `.env` file on the monitored site contains the same key you entered for the project.
 
 ## On the Monitored Site
 
 These problems need to be fixed on the site being monitored.
 
-### The site has no security string of its own. Set one in its Project Monitor settings.
+### The site has no access key of its own. Set one in its Project Monitor settings.
 
-The site has Project Monitor installed, but hasn't been given a security string yet. Until it has one, the site won't share its health report with anyone.
+The site has Project Monitor installed, but hasn't been given an access key yet. Until it has one, the site won't share its health report with anyone.
 
 Follow the steps for [setting up a monitored site...](/getting-started/monitored-sites)
 
