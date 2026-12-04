@@ -260,25 +260,26 @@ class ProjectElementTest extends TestCase
 
     public function testBothLayoutsGiveTheTabItsFixedUid(): void
     {
-        $this->assertStringContainsString("'uid' => Projects::LAYOUT_UIDS['tab'],", Source::method($this->classic, 'getFieldLayout'));
-        $this->assertStringContainsString("\$tab->uid = Projects::LAYOUT_UIDS['tab'];", Source::method($this->native, 'getFieldLayout'));
+        $this->assertStringContainsString("'uid' => Projects::LAYOUT_UIDS['tab'],", Source::method($this->classic, 'defaultFieldLayout'));
+        $this->assertStringContainsString("'uid' => Projects::LAYOUT_UIDS['tab'],", Source::method($this->native, 'defaultFieldLayout'));
     }
 
     public function testBothLayoutsHaveTheSameFieldsInTheSameOrder(): void
     {
-        $pattern = '/new (TitleField|TextField|AccessKeyField)\(\[/';
+        // Craft 4/5 builds objects, Craft 6 builds config arrays
+        preg_match_all('/new (TitleField|ProjectUrlField|AccessKeyField)\(\[/', Source::method($this->classic, 'defaultFieldLayout'), $classic);
+        preg_match_all("/'type' => (TitleField|ProjectUrlField|AccessKeyField)::class/", Source::method($this->native, 'defaultFieldLayout'), $native);
 
-        preg_match_all($pattern, Source::method($this->classic, 'getFieldLayout'), $classic);
-        preg_match_all($pattern, Source::method($this->native, 'getFieldLayout'), $native);
-
-        $this->assertSame(['TitleField', 'TextField', 'AccessKeyField'], $classic[1]);
+        $this->assertSame(['TitleField', 'ProjectUrlField', 'AccessKeyField'], $classic[1]);
         $this->assertSame($classic[1], $native[1]);
     }
 
     public function testTheUrlIsRequiredOnBothLayouts(): void
     {
-        foreach (['classic' => $this->classic, 'native' => $this->native] as $layer => $code) {
-            $this->assertMatchesRegularExpression("/'attribute' => 'projectUrl',[\s\S]{0,300}'required' => true,/", Source::method($code, 'getFieldLayout'), $layer);
+        foreach (['src/classic/fieldlayoutelements/ProjectUrlField.php', 'src/native/Elements/ProjectUrlField.php'] as $path) {
+            $code = Source::code($path);
+            $this->assertStringContainsString("public string \$attribute = 'projectUrl';", $code, $path);
+            $this->assertStringContainsString('public bool $required = true;', $code, $path);
         }
     }
 

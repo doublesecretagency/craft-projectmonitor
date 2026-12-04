@@ -39,6 +39,8 @@ Each project has the following fields:
 - **URL** - The site's address, like `https://www.example.com`. A bare hostname (ie: `www.example.com`) works too. Either way, pings always use https.
 - **Access Key** - Created for you, ready to copy to the [monitored site](/getting-started/monitored-sites).
 
+Plus any [custom fields](#custom-fields) you've added.
+
 When you save, the project is checked to make sure:
 
 - The **URL** is a valid hostname or URL, with no spaces.
@@ -52,6 +54,24 @@ Each new project gets a random access key the moment it's created: **32 letters 
 
 :::warning Copy the new key to the site
 If you regenerate a key, be sure to copy the new one into the monitored site's `.env` file too. Until both sides match, the site will turn away every ping.
+:::
+
+## Custom Fields
+
+Want to keep track of more than a name and URL? You can add your own custom fields to every project, just like you would for entries.
+
+Go to **Settings → Project Monitor**, and scroll down to **Project Fields**. Then add fields and tabs using Craft's familiar field layout designer.
+
+<!-- screenshot: project fields designer -->
+
+- **Name**, **URL**, and **Access Key** are always included. They can be moved around, relabeled, or put on their own tab, but they can't be removed.
+- Every project shares the same field layout.
+- The layout is stored in project config, alongside the rest of your fields. Make your changes in a development environment, then deploy them as usual.
+
+Each custom field can also be shown as a column on the **Projects** page.
+
+:::tip This Site's Own Project
+This site's own project never shows the **Access Key** field. If the access key is on a tab of its own, that tab is hidden too.
 :::
 
 ## Reordering Projects

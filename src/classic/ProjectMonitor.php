@@ -24,6 +24,7 @@ use craft\services\Elements;
 use craft\services\UserPermissions;
 use craft\web\UrlManager;
 use doublesecretagency\projectmonitor\classic\DbStore;
+use doublesecretagency\projectmonitor\classic\FieldLayouts;
 use doublesecretagency\projectmonitor\classic\Health;
 use doublesecretagency\projectmonitor\classic\jobs\PingProject;
 use doublesecretagency\projectmonitor\classic\Settings;
@@ -120,6 +121,9 @@ class ProjectMonitor extends Plugin
                 $event->types[] = Project::class;
             }
         );
+
+        // Keep the projects' field layout in project config (console requests apply it too)
+        FieldLayouts::register();
 
         // If console request, bail (there are no console commands)
         if (Craft::$app->getRequest()->getIsConsoleRequest()) {
@@ -318,6 +322,29 @@ class ProjectMonitor extends Plugin
     // ========================================================================= //
 
     /**
+     * Save the projects' field layout along with the settings.
+     *
+     * @inheritdoc
+     */
+    public function beforeSaveSettings(): bool
+    {
+        // Get the request
+        $request = Craft::$app->getRequest();
+
+        // If the settings page posted a field layout, save it first
+        if ($this->isPro() && !$request->getIsConsoleRequest() && null !== $request->getBodyParam('settings.fieldLayout')) {
+            if (!FieldLayouts::save(Craft::$app->getFields()->assembleLayoutFromPost('settings'))) {
+                return false;
+            }
+        }
+
+        // Run parent method
+        return parent::beforeSaveSettings();
+    }
+
+    // ========================================================================= //
+
+    /**
      * @inheritdoc
      */
     protected function createSettingsModel(): ?Model
@@ -333,6 +360,7 @@ class ProjectMonitor extends Plugin
         return Craft::$app->getView()->renderTemplate('project-monitor/_classic/settings', [
             'settings' => $this->getSettings(),
             'overrides' => array_keys(Craft::$app->getConfig()->getConfigFromFile('project-monitor')),
+            'fieldLayout' => ($this->isPro() ? Project::fieldLayout() : null),
         ]);
     }
 
@@ -346,6 +374,15 @@ class ProjectMonitor extends Plugin
 
         // Add this site as the first project
         $this->getMonitor()->addSelf(Craft::$app->getSystemName(), $site->getBaseUrl());
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function afterUninstall(): void
+    {
+        // Remove the projects' field layout from project config
+        FieldLayouts::remove();
     }
 
 }

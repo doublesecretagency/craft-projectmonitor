@@ -18,7 +18,6 @@ use craft\db\Table;
 use craft\elements\actions\Delete;
 use craft\elements\actions\SetStatus;
 use craft\elements\User;
-use craft\fieldlayoutelements\TextField;
 use craft\fieldlayoutelements\TitleField;
 use craft\helpers\Db;
 use craft\helpers\Html;
@@ -29,6 +28,7 @@ use yii\web\Response;
 use doublesecretagency\projectmonitor\classic\Compat;
 use doublesecretagency\projectmonitor\classic\elements\ProjectQuery;
 use doublesecretagency\projectmonitor\classic\fieldlayoutelements\AccessKeyField;
+use doublesecretagency\projectmonitor\classic\fieldlayoutelements\ProjectUrlField;
 use doublesecretagency\projectmonitor\core\AccessKey;
 use doublesecretagency\projectmonitor\core\Projects;
 use doublesecretagency\projectmonitor\core\Store;
@@ -65,7 +65,7 @@ class Project extends Element
     private static $_structureId = false;
 
     /**
-     * @var FieldLayout|null The edit form, once built.
+     * @var FieldLayout|null The default edit form, once built.
      */
     private static ?FieldLayout $_fieldLayout = null;
 
@@ -349,6 +349,50 @@ class Project extends Element
      */
     public function getFieldLayout(): ?FieldLayout
     {
+        return static::fieldLayout();
+    }
+
+    /**
+     * Get the field layout which every project uses: the one saved in the plugin settings, or the default.
+     *
+     * @return FieldLayout
+     */
+    public static function fieldLayout(): FieldLayout
+    {
+        return (static::savedFieldLayout() ?? static::defaultFieldLayout());
+    }
+
+    /**
+     * Get the field layout saved in the plugin settings, if any.
+     *
+     * @return FieldLayout|null
+     */
+    public static function savedFieldLayout(): ?FieldLayout
+    {
+        return (Craft::$app->getFields()->getLayoutsByType(static::class)[0] ?? null);
+    }
+
+    /**
+     * Get the built-in fields, which every layout must include.
+     *
+     * @return array
+     */
+    public static function nativeFields(): array
+    {
+        return [
+            ['class' => TitleField::class, 'label' => Craft::t('project-monitor', 'Name')],
+            ProjectUrlField::class,
+            AccessKeyField::class,
+        ];
+    }
+
+    /**
+     * Get the layout used until one is saved: the built-in fields, with fixed UIDs.
+     *
+     * @return FieldLayout
+     */
+    public static function defaultFieldLayout(): FieldLayout
+    {
         // If already built, return it
         if (self::$_fieldLayout) {
             return self::$_fieldLayout;
@@ -366,19 +410,10 @@ class Project extends Element
                 'label' => Craft::t('project-monitor', 'Name'),
                 'uid' => Projects::LAYOUT_UIDS['title'],
             ]),
-            new TextField([
-                'attribute' => 'projectUrl',
-                'label' => Craft::t('project-monitor', 'URL'),
-                'instructions' => Craft::t('project-monitor', 'The site’s address, like `https://www.example.com`. Pings always use https.'),
-                'class' => 'code',
-                'required' => true,
+            new ProjectUrlField([
                 'uid' => Projects::LAYOUT_UIDS['projectUrl'],
             ]),
             new AccessKeyField([
-                'attribute' => 'accessKey',
-                'label' => Craft::t('project-monitor', 'Access Key'),
-                'instructions' => Craft::t('project-monitor', 'Copy this key into the monitored site’s `.env` file, as `PROJECTMONITOR_ACCESSKEY`.'),
-                'class' => 'code',
                 'uid' => Projects::LAYOUT_UIDS['accessKey'],
             ]),
         ]);
@@ -504,6 +539,9 @@ class Project extends Element
     {
         // Set the structure ID for Element::attributes() and afterSave()
         $this->structureId = static::structureId();
+
+        // Use the saved field layout, if there is one
+        $this->fieldLayoutId = static::savedFieldLayout()?->id;
 
         // This site's own project never stores a key
         if ($this->isSelf) {

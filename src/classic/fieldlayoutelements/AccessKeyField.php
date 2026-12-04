@@ -22,12 +22,86 @@ use doublesecretagency\projectmonitor\elements\Project;
 use doublesecretagency\projectmonitor\ProjectMonitor;
 
 /**
- * The access key input, with a button which generates one, on Craft 4 and 5.
+ * The access key box, with copy and regenerate buttons, on Craft 4 and 5. It can be moved around the field layout, but never removed.
  *
  * @since 1.0.0
  */
 class AccessKeyField extends TextField
 {
+
+    /**
+     * @inheritdoc
+     */
+    public bool $mandatory = true;
+
+    /**
+     * @inheritdoc
+     */
+    public string $attribute = 'accessKey';
+
+    /**
+     * @inheritdoc
+     */
+    public string|array|null $class = 'code';
+
+    /**
+     * @inheritdoc
+     */
+    public function __construct($config = [])
+    {
+        // These are fixed, whatever a saved layout says
+        unset($config['mandatory'], $config['attribute'], $config['class']);
+
+        // Run parent constructor
+        parent::__construct($config);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function fields(): array
+    {
+        // Get the parent fields
+        $fields = parent::fields();
+
+        // Leave the fixed ones out of the saved layout
+        unset($fields['mandatory'], $fields['attribute'], $fields['class']);
+
+        // Return the fields
+        return $fields;
+    }
+
+    /**
+     * This site's own project doesn't need an access key, so the field (and a tab holding only it) is left out.
+     *
+     * @inheritdoc
+     */
+    public function showInForm(?ElementInterface $element = null): bool
+    {
+        // If it's this site's own project, hide it
+        if ($element && !empty($element->isSelf)) {
+            return false;
+        }
+
+        // Run parent method
+        return parent::showInForm($element);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
+    {
+        return Craft::t('project-monitor', 'Access Key');
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function defaultInstructions(?ElementInterface $element = null, bool $static = false): ?string
+    {
+        return Craft::t('project-monitor', 'Copy this key into the monitored site’s `.env` file, as `PROJECTMONITOR_ACCESSKEY`.');
+    }
 
     /**
      * @inheritdoc

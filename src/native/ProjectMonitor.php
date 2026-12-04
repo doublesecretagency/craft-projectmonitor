@@ -17,6 +17,7 @@ use CraftCms\Cms\Cms;
 use CraftCms\Cms\Cp\Data\NavItem;
 use CraftCms\Cms\Plugin\Plugin;
 use CraftCms\Cms\Support\Env;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Sites;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
@@ -26,6 +27,7 @@ use doublesecretagency\projectmonitor\core\Monitor;
 use doublesecretagency\projectmonitor\core\Releases;
 use doublesecretagency\projectmonitor\elements\Project;
 use doublesecretagency\projectmonitor\native\DbStore;
+use doublesecretagency\projectmonitor\native\FieldLayouts;
 use doublesecretagency\projectmonitor\native\Health;
 use doublesecretagency\projectmonitor\native\PingProject;
 use doublesecretagency\projectmonitor\native\Settings;
@@ -150,6 +152,9 @@ class ProjectMonitor extends Plugin
     {
         // Only Pro has a CP section
         $this->hasCpSection = $this->isPro();
+
+        // Keep the projects' field layout in project config
+        FieldLayouts::register();
     }
 
     /**
@@ -284,7 +289,29 @@ class ProjectMonitor extends Plugin
      */
     public function settingsUi(UiContext $context = new UiContext()): ?Ui
     {
-        return (new SettingsUi($this->getSettings()))->make($context);
+        // Get the projects' field layout, on Pro only
+        $layout = ($this->isPro() ? Project::fieldLayout() : null);
+
+        // Build the settings page
+        return (new SettingsUi($this->getSettings(), $layout ? ['id' => $layout->id, 'uid' => $layout->uid, ...($layout->getConfig() ?? [])] : null))->make($context);
+    }
+
+    /**
+     * Save the projects' field layout along with the settings.
+     *
+     * @inheritdoc
+     */
+    public function beforeSaveSettings(): bool
+    {
+        // If the settings page posted a field layout, save it first
+        if ($this->isPro() && !app()->runningInConsole() && request()->has('settings.fieldLayout')) {
+            if (!FieldLayouts::save(Fields::assembleLayoutFromPost('settings'))) {
+                return false;
+            }
+        }
+
+        // Run parent method
+        return parent::beforeSaveSettings();
     }
 
     /**
@@ -323,6 +350,15 @@ class ProjectMonitor extends Plugin
 
         // Add this site as the first project
         $this->getMonitor()->addSelf(Cms::systemName(), $site->getBaseUrl());
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function afterUninstall(): void
+    {
+        // Remove the projects' field layout from project config
+        FieldLayouts::remove();
     }
 
 }

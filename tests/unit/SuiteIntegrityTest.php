@@ -148,6 +148,7 @@ class SuiteIntegrityTest extends TestCase
             'AccessKeyTest.php',
             'ControllersTest.php',
             'DualLayerTest.php',
+            'FieldLayoutTest.php',
             'InstallMigrationTest.php',
             'MonitorTest.php',
             'PhpFloorCompatibilityTest.php',

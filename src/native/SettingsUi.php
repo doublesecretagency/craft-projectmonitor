@@ -13,12 +13,14 @@ declare(strict_types=1);
 
 namespace doublesecretagency\projectmonitor\native;
 
+use CraftCms\Cms\Ui\Controls\FieldLayoutDesigner;
 use CraftCms\Cms\Ui\Controls\Lightswitch;
 use CraftCms\Cms\Ui\Controls\Text;
 use CraftCms\Cms\Ui\Enums\ControlMode;
 use CraftCms\Cms\Ui\Nodes\Field;
 use CraftCms\Cms\Ui\Ui;
 use CraftCms\Cms\Ui\UiContext;
+use doublesecretagency\projectmonitor\elements\Project;
 
 use function CraftCms\Cms\t;
 
@@ -37,9 +39,11 @@ class SettingsUi
 
     /**
      * @param Settings $settings
+     * @param array|null $fieldLayout The projects' field layout, or null when projects aren't available (Lite).
      */
     public function __construct(
         private Settings $settings,
+        private ?array $fieldLayout = null,
     ) {}
 
     /**
@@ -72,7 +76,31 @@ class SettingsUi
                     Lightswitch::make('replyToProjectMonitorPings')
                 )->instructions(t('Respond to outside pings from Project Monitor on an authorized site.', category: 'project-monitor'))
             ),
+            ...$this->fieldLayoutDesigner(),
         ]);
+    }
+
+    /**
+     * Build the designer for the projects' field layout, on Pro only.
+     *
+     * @return Field[]
+     */
+    private function fieldLayoutDesigner(): array
+    {
+        // If projects aren't available, show nothing
+        if (null === $this->fieldLayout) {
+            return [];
+        }
+
+        // Return the designer, saved by ProjectMonitor::beforeSaveSettings()
+        return [
+            Field::make(
+                t('Project Fields', category: 'project-monitor'),
+                FieldLayoutDesigner::make('fieldLayout')
+                    ->elementType(Project::class)
+                    ->value($this->fieldLayout)
+            )->instructions(t('Add your own fields to every project. Name, URL and Access Key can be moved, but not removed.', category: 'project-monitor')),
+        ];
     }
 
     /**

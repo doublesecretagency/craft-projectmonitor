@@ -40,6 +40,18 @@ _bool_ - Defaults to `true`.
 
 Respond to outside pings from Project Monitor on an authorized site. When this is off, any ping will be turned away with a [`replies_disabled`](/report-format#responses) answer. A Pro site will still keep an eye on itself.
 
+## Project Fields
+
+:::tip Pro Edition
+Project fields are only available in Project Monitor **Pro**.
+:::
+
+The settings page also holds the field layout for your projects. Add your own custom fields here, and they'll appear on every project.
+
+This one isn't a config setting. It's stored in project config, like the rest of your fields.
+
+Learn more about [custom fields...](/projects/#custom-fields)
+
 ## Plugin Name
 
 ```php

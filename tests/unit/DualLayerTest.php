@@ -278,7 +278,7 @@ class DualLayerTest extends TestCase
             'fixed title uid' => ["Projects::LAYOUT_UIDS['title']"],
             'fixed url uid' => ["Projects::LAYOUT_UIDS['projectUrl']"],
             'fixed string uid' => ["Projects::LAYOUT_UIDS['accessKey']"],
-            'url attribute' => ["'attribute' => 'projectUrl'"],
+            'url field' => ['ProjectUrlField::class'],
             'self cannot be deleted' => ['return (!$this->isSelf && static::'],
             'deleting needs delete' => ['ProjectMonitor::PERMISSION_DELETE));'],
             'viewing needs view' => ['($user, ProjectMonitor::PERMISSION_VIEW);'],

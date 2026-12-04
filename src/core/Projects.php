@@ -23,11 +23,16 @@ class Projects
      * @var string[] Fixed UIDs of the project edit form's tab and fields, the same on every request.
      */
     public const LAYOUT_UIDS = [
-        'tab'            => '840bb41e-d1c3-420d-9f41-ee21b1c651ac',
-        'title'          => '45147c55-983c-4f99-8fac-9f32d82c3395',
-        'projectUrl'     => '3b60eff1-a923-4ab7-8d9d-ac6a45787587',
-        'accessKey' => 'af77f81c-f38c-403b-8830-bea972cb795a',
+        'tab'        => '840bb41e-d1c3-420d-9f41-ee21b1c651ac',
+        'title'      => '45147c55-983c-4f99-8fac-9f32d82c3395',
+        'projectUrl' => '3b60eff1-a923-4ab7-8d9d-ac6a45787587',
+        'accessKey'  => 'af77f81c-f38c-403b-8830-bea972cb795a',
     ];
+
+    /**
+     * @var string Project config path of the saved field layout, keyed by its UID.
+     */
+    public const LAYOUT_CONFIG_PATH = 'projectMonitor.fieldLayouts';
 
     /**
      * Tidy the posted values of a project.

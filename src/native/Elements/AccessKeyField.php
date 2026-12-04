@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace doublesecretagency\projectmonitor\native\Elements;
 
+use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\TextField;
 use CraftCms\Cms\Ui\Contracts\Node;
@@ -28,7 +29,7 @@ use doublesecretagency\projectmonitor\ProjectMonitor;
 use function CraftCms\Cms\t;
 
 /**
- * The access key, shown in a box with copy and regenerate buttons, on Craft 6.
+ * The access key, shown in a box with copy and regenerate buttons, on Craft 6. It can be moved around the field layout, but never removed.
  *
  * Craft's own field stays underneath (its input hidden) so the form still sends the key.
  *
@@ -36,6 +37,75 @@ use function CraftCms\Cms\t;
  */
 class AccessKeyField extends TextField
 {
+
+    /**
+     * @inheritdoc
+     */
+    public bool $mandatory = true;
+
+    /**
+     * @inheritdoc
+     */
+    public string $attribute = 'accessKey';
+
+    /**
+     * @inheritdoc
+     */
+    public function __construct($config = [])
+    {
+        // These are fixed, whatever a saved layout says
+        unset($config['mandatory'], $config['attribute']);
+
+        // Run parent constructor
+        parent::__construct($config);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    public function fields(): array
+    {
+        // Get the parent fields
+        $fields = parent::fields();
+
+        // Leave the fixed ones out of the saved layout
+        unset($fields['mandatory'], $fields['attribute']);
+
+        // Return the fields
+        return $fields;
+    }
+
+    /**
+     * This site's own project doesn't need an access key, so the field (and a tab holding only it) is left out.
+     *
+     * @inheritdoc
+     */
+    public function showInForm(?ElementInterface $element = null): bool
+    {
+        // If it's this site's own project, hide it
+        if ($element && !empty($element->isSelf)) {
+            return false;
+        }
+
+        // Run parent method
+        return parent::showInForm($element);
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function defaultLabel(?ElementInterface $element = null, bool $static = false): ?string
+    {
+        return t('Access Key', category: 'project-monitor');
+    }
+
+    /**
+     * @inheritdoc
+     */
+    protected function defaultInstructions(?ElementInterface $element = null, bool $static = false): ?string
+    {
+        return t('Copy this key into the monitored site’s `.env` file, as `PROJECTMONITOR_ACCESSKEY`.', category: 'project-monitor');
+    }
 
     /**
      * Hide the field on this site's own project, which doesn't need an access key.

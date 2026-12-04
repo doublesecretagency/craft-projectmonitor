@@ -18,9 +18,8 @@ use CraftCms\Cms\Element\Actions\SetStatus;
 use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\FieldLayout\FieldLayout;
-use CraftCms\Cms\FieldLayout\FieldLayoutTab;
-use CraftCms\Cms\FieldLayout\LayoutElements\TextField;
 use CraftCms\Cms\FieldLayout\LayoutElements\TitleField;
+use CraftCms\Cms\Support\Facades\Fields;
 use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\User\Elements\User;
@@ -30,6 +29,7 @@ use doublesecretagency\projectmonitor\core\Projects;
 use doublesecretagency\projectmonitor\core\Store;
 use doublesecretagency\projectmonitor\native\Elements\AccessKeyField;
 use doublesecretagency\projectmonitor\native\Elements\ProjectQuery;
+use doublesecretagency\projectmonitor\native\Elements\ProjectUrlField;
 use doublesecretagency\projectmonitor\native\Elements\ProjectRules;
 use doublesecretagency\projectmonitor\ProjectMonitor;
 use Illuminate\Support\Facades\DB;
@@ -269,39 +269,63 @@ class Project extends Element
 
     public function getFieldLayout(): ?FieldLayout
     {
-        return once(static function (): FieldLayout {
-            // Build the edit form, with the same fixed UIDs as Craft 4 and 5
-            $layout = FieldLayout::make(static::class)->tab(
-                t('Project', category: 'project-monitor'),
-                static fn (FieldLayoutTab $tab) => $tab->add(
-                    new TitleField([
-                        'label' => t('Name', category: 'project-monitor'),
-                        'uid' => Projects::LAYOUT_UIDS['title'],
-                    ]),
-                    new TextField([
-                        'attribute' => 'projectUrl',
-                        'label' => t('URL', category: 'project-monitor'),
-                        'instructions' => t('The site’s address, like `https://www.example.com`. Pings always use https.', category: 'project-monitor'),
-                        'required' => true,
-                        'uid' => Projects::LAYOUT_UIDS['projectUrl'],
-                    ]),
-                    new AccessKeyField([
-                        'attribute' => 'accessKey',
-                        'label' => t('Access Key', category: 'project-monitor'),
-                        'instructions' => t('Copy this key into the monitored site’s `.env` file, as `PROJECTMONITOR_ACCESSKEY`.', category: 'project-monitor'),
-                        'uid' => Projects::LAYOUT_UIDS['accessKey'],
-                    ]),
-                ),
-            );
+        return static::fieldLayout();
+    }
 
-            // Give the tab its fixed UID
-            foreach ($layout->getTabs() as $tab) {
-                $tab->uid = Projects::LAYOUT_UIDS['tab'];
-            }
+    /**
+     * Get the field layout which every project uses: the one saved in the plugin settings, or the default.
+     *
+     * @return FieldLayout
+     */
+    public static function fieldLayout(): FieldLayout
+    {
+        return (static::savedFieldLayout() ?? static::defaultFieldLayout());
+    }
 
-            // Return the layout
-            return $layout;
-        });
+    /**
+     * Get the field layout saved in the plugin settings, if any.
+     *
+     * @return FieldLayout|null
+     */
+    public static function savedFieldLayout(): ?FieldLayout
+    {
+        return Fields::getLayoutsByType(static::class)->first();
+    }
+
+    /**
+     * Get the built-in fields, which every layout must include.
+     *
+     * @return array
+     */
+    public static function nativeFields(): array
+    {
+        return [
+            ['class' => TitleField::class, 'label' => t('Name', category: 'project-monitor')],
+            ProjectUrlField::class,
+            AccessKeyField::class,
+        ];
+    }
+
+    /**
+     * Get the layout used until one is saved: the built-in fields, with the same fixed UIDs as Craft 4 and 5.
+     *
+     * @return FieldLayout
+     */
+    public static function defaultFieldLayout(): FieldLayout
+    {
+        return once(static fn (): FieldLayout => FieldLayout::createFromConfig([
+            // Built in one pass, so Craft doesn't add a second tab for the built-in fields
+            'type' => static::class,
+            'tabs' => [[
+                'name' => t('Project', category: 'project-monitor'),
+                'uid' => Projects::LAYOUT_UIDS['tab'],
+                'elements' => [
+                    ['type' => TitleField::class, 'label' => t('Name', category: 'project-monitor'), 'uid' => Projects::LAYOUT_UIDS['title']],
+                    ['type' => ProjectUrlField::class, 'uid' => Projects::LAYOUT_UIDS['projectUrl']],
+                    ['type' => AccessKeyField::class, 'uid' => Projects::LAYOUT_UIDS['accessKey']],
+                ],
+            ]],
+        ]));
     }
 
     protected function cpEditUrl(): ?string
@@ -388,6 +412,9 @@ class Project extends Element
     {
         // Set the structure ID for afterSave()
         $this->structureId = static::structureId();
+
+        // Use the saved field layout, if there is one
+        $this->fieldLayoutId = static::savedFieldLayout()?->id;
 
         // This site's own project never stores a key
         if ($this->isSelf) {

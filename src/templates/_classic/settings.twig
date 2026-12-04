@@ -31,3 +31,14 @@
     warning: _self.configWarning('replyToProjectMonitorPings', overrides),
     disabled: 'replyToProjectMonitorPings' in overrides,
 }) }}
+
+{% if fieldLayout %}
+    <hr>
+
+    {{ forms.fieldLayoutDesignerField({
+        label: 'Project Fields'|t('project-monitor'),
+        instructions: 'Add your own fields to every project. Name, URL and Access Key can be moved, but not removed.'|t('project-monitor'),
+        fieldLayout: fieldLayout,
+        disabled: not craft.app.config.general.allowAdminChanges,
+    }) }}
+{% endif %}
