@@ -16,6 +16,7 @@ use craft\base\ElementInterface;
 use craft\fieldlayoutelements\TextField;
 use craft\helpers\Cp;
 use craft\helpers\Html;
+use craft\web\View;
 use doublesecretagency\projectmonitor\core\AccessKey;
 use doublesecretagency\projectmonitor\elements\Project;
 use doublesecretagency\projectmonitor\ProjectMonitor;
@@ -40,7 +41,11 @@ class AccessKeyField extends TextField
 
         // If the user can't see access keys, only say whether one is set
         if ($element && !Project::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {
-            return Cp::fieldHtml(Html::textInput('', static::status($element), ['class' => 'text fullwidth', 'disabled' => true]), [
+            // Load the box's styles once per page
+            Craft::$app->getView()->registerCss(file_get_contents(dirname(__DIR__, 2).'/templates/_assets/access-key.css'), [], 'project-monitor-access-key');
+
+            // Return the box, with no buttons
+            return Cp::fieldHtml(AccessKey::widgetHtml(static::status($element), static::labels(), '', false, false), [
                 'label' => $this->label(),
             ]);
         }
@@ -50,34 +55,49 @@ class AccessKeyField extends TextField
     }
 
     /**
+     * Show the key in a box with copy and regenerate buttons, instead of a text input.
+     *
      * @inheritdoc
      */
     protected function inputHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
-        // Get the text input
-        $html = parent::inputHtml($element, $static);
+        // Get the key
+        $key = trim((string) ($element->accessKey ?? ''));
 
-        // If read-only, stop there
-        if ($static) {
-            return $html;
+        // If the project has no key yet, generate one
+        if ('' === $key) {
+            $key = AccessKey::generate();
         }
 
-        // Add the button
-        $html .= Html::tag('div', Html::button(Craft::t('project-monitor', 'Generate random key'), [
-            'class' => 'btn small',
-            'data' => [
-                'pm-generate' => true,
-                'characters' => AccessKey::CHARACTERS,
-                'length' => AccessKey::LENGTH,
-                'confirm' => Craft::t('project-monitor', 'Replace the current access key? The site will need the new one too.'),
-            ],
-        ]), ['style' => 'margin-top: 7px;']);
+        // Get the view
+        $view = Craft::$app->getView();
 
-        // Listen for clicks once per page
-        Craft::$app->getView()->registerJs(static::script(), \yii\web\View::POS_END, 'project-monitor-generate');
+        // Load the box's script and styles once per page
+        $view->registerJs(file_get_contents(dirname(__DIR__, 2).'/templates/_assets/access-key.js'), View::POS_END, 'project-monitor-access-key');
+        $view->registerCss(file_get_contents(dirname(__DIR__, 2).'/templates/_assets/access-key.css'), [], 'project-monitor-access-key');
 
-        // Return the input and button
-        return $html;
+        // If read-only, show the key with only the copy button
+        if ($static) {
+            return AccessKey::widgetHtml($key, static::labels(), '', true, false);
+        }
+
+        // Return the box, with the hidden input which carries the key
+        return AccessKey::widgetHtml($key, static::labels(), Html::hiddenInput($this->attribute(), $key, ['data-pm-key-input' => true]));
+    }
+
+    /**
+     * Get the box's translated text.
+     *
+     * @return array
+     */
+    public static function labels(): array
+    {
+        return [
+            'copy' => Craft::t('project-monitor', 'Copy access key'),
+            'copied' => Craft::t('project-monitor', 'Copied'),
+            'regenerate' => Craft::t('project-monitor', 'Regenerate access key'),
+            'confirm' => Craft::t('project-monitor', 'Replace this access key? The site will need the new one.'),
+        ];
     }
 
     /**
@@ -89,16 +109,6 @@ class AccessKeyField extends TextField
     public static function status(ElementInterface $element): string
     {
         return (trim((string) ($element->accessKey ?? '')) !== '' ? Craft::t('project-monitor', 'Set') : Craft::t('project-monitor', 'Missing'));
-    }
-
-    /**
-     * The script which fills the input with a new key, shared with Craft 6.
-     *
-     * @return string
-     */
-    public static function script(): string
-    {
-        return file_get_contents(dirname(__DIR__, 2).'/templates/_assets/generate.js');
     }
 
 }

@@ -1,0 +1,77 @@
+/* Access key box: the key in monospace, with copy and regenerate buttons */
+.pm-key {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 560px;
+    padding: 6px 6px 6px 14px;
+    border: 1px solid #d5dce4;
+    border-radius: 6px;
+    background: #f1f4f7;
+    color: #1f2937;
+}
+
+.pm-key-value {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: 15px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    letter-spacing: .02em;
+    user-select: all;
+}
+
+.pm-key-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: #475569;
+    cursor: pointer;
+}
+
+.pm-key-btn:hover {
+    background: #e2e8f0;
+    color: #1f2937;
+}
+
+.pm-key-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+}
+
+/* The check replaces the copy icon for a moment after copying */
+.pm-key-icon-check,
+.pm-key-btn.is-copied .pm-key-icon-copy {
+    display: none;
+}
+
+.pm-key-btn.is-copied .pm-key-icon-check {
+    display: inline-flex;
+    color: #15803d;
+}
+
+.pm-key-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+/* Craft 6: the field's own input still carries the key for the form, but stays out of sight */
+#ui-accessKey craft-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}

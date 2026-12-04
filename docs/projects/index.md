@@ -37,24 +37,21 @@ Each project has the following fields:
 
 - **Name** - What to call the project on the monitor.
 - **URL** - The site's address, like `https://www.example.com`. A bare hostname (ie: `www.example.com`) works too. Either way, pings always use https.
-- **Access Key** - Must exactly match the [access key](/getting-started/monitored-sites) set on that site.
+- **Access Key** - Created for you, ready to copy to the [monitored site](/getting-started/monitored-sites).
 
 When you save, the project is checked to make sure:
 
 - The **URL** is a valid hostname or URL, with no spaces.
-- The **Access Key** (if one is set) is **at least 16 characters**, using only **lowercase letters and numbers**.
 
-### Generate Random Key
+### The Access Key
 
-Project Monitor can create a random 32-character access key for you. Where to find it depends on your version of Craft:
+Each new project gets a random access key the moment it's created: **32 letters and numbers**, upper and lowercase. It stays the same until you regenerate it.
 
-- **Craft 4 & 5** - Click the **Generate random key** button under the Access Key field.
-- **Craft 6** - Open the Access Key field's action menu (the **...** beside the label), and select **Generate random key**.
+- **Copy** - Click the copy icon beside the key, then paste it into the monitored site's `.env` file.
+- **Regenerate** - Click the circular arrow to create a new key. You'll be asked first, and the new key takes effect once you save the project.
 
-If the project already has a key, you'll be asked before it gets replaced.
-
-:::warning Copy the key to the site
-If you generate a new key, be sure to add it to the monitored site's `.env` file too. Until both sides match, the site will turn away every ping.
+:::warning Copy the new key to the site
+If you regenerate a key, be sure to copy the new one into the monitored site's `.env` file too. Until both sides match, the site will turn away every ping.
 :::
 
 ## Reordering Projects

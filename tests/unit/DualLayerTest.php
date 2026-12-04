@@ -10,6 +10,7 @@
 namespace doublesecretagency\projectmonitor\tests\unit;
 
 use doublesecretagency\projectmonitor\classic\Settings as ClassicSettings;
+use doublesecretagency\projectmonitor\tests\unit\support\Source;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
@@ -306,6 +307,47 @@ class DualLayerTest extends TestCase
      * autoloader load that file a second time, and Craft 6 dies with "Cannot redeclare class"
      * (found in the browser 2026-12-04, from AccessKeyField and MonitorController).
      */
+    /**
+     * The Access Key is a generated-key box with copy and regenerate buttons, not a text input
+     * (Lindsey, 2026-12-04). Both layers render the same core markup.
+     */
+    public function testBothFieldsRenderTheSharedKeyBox(): void
+    {
+        $classic = Source::method($this->code('src/classic/fieldlayoutelements/AccessKeyField.php'), 'inputHtml');
+        $native = Source::method($this->code('src/native/Elements/AccessKeyField.php'), 'uiNode');
+
+        // Craft 4/5: the box, with a hidden input carrying the key, and no text input
+        $this->assertStringContainsString('AccessKey::widgetHtml($key, static::labels(), Html::hiddenInput($this->attribute(), $key, [\'data-pm-key-input\' => true]))', $classic);
+        $this->assertStringNotContainsString('parent::inputHtml', $classic);
+
+        // Craft 6: Craft's own field (its input hidden by CSS) followed by the box
+        $this->assertStringContainsString('Group::make(\'pm-access-key\', array_filter([$field, $box]))', $native);
+        $this->assertStringContainsString('TemplateContent::make(\'pm-access-key-box\'', $native);
+        $this->assertStringContainsString('#ui-accessKey craft-input', file_get_contents("{$this->root}/src/templates/_assets/access-key.css"));
+    }
+
+    public function testBothFieldsGenerateAKeyForAProjectWithoutOne(): void
+    {
+        $flat = static fn(string $code): string => preg_replace('/\s+/', ' ', $code);
+
+        $this->assertStringContainsString("if ('' === \$key) { \$key = AccessKey::generate(); }", $flat(Source::method($this->code('src/classic/fieldlayoutelements/AccessKeyField.php'), 'inputHtml')));
+        $this->assertStringContainsString('$element->accessKey = AccessKey::generate();', Source::method($this->code('src/native/Elements/AccessKeyField.php'), 'uiNode'));
+    }
+
+    public function testBothElementsFillInAMissingKeyOnSave(): void
+    {
+        $flat = static fn(string $code): string => preg_replace('/\s+/', ' ', $code);
+
+        foreach (['src/classic/elements/Project.php', 'src/native/Elements/Project.php'] as $path) {
+            $this->assertStringContainsString("if (!\$this->isSelf && '' === trim((string) \$this->accessKey)) { \$this->accessKey = AccessKey::generate(); }", $flat(Source::method($this->code($path), 'beforeSave')), $path);
+        }
+    }
+
+    public function testWithoutViewAccessKeysTheBoxHasNoButtons(): void
+    {
+        $this->assertStringContainsString('AccessKey::widgetHtml(static::status($element), static::labels(), \'\', false, false)', Source::method($this->code('src/classic/fieldlayoutelements/AccessKeyField.php'), 'formHtml'));
+    }
+
     public function testNoNativeFileReferencesProjectByItsFolderName(): void
     {
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("{$this->root}/src/native"));

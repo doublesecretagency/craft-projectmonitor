@@ -25,6 +25,7 @@ use CraftCms\Cms\Support\Facades\Structures;
 use CraftCms\Cms\Support\Html;
 use CraftCms\Cms\User\Elements\User;
 use CraftCms\RulesetValidation\Attributes\Ruleset;
+use doublesecretagency\projectmonitor\core\AccessKey;
 use doublesecretagency\projectmonitor\core\Projects;
 use doublesecretagency\projectmonitor\core\Store;
 use doublesecretagency\projectmonitor\native\Elements\AccessKeyField;
@@ -287,7 +288,7 @@ class Project extends Element
                     new AccessKeyField([
                         'attribute' => 'accessKey',
                         'label' => t('Access Key', category: 'project-monitor'),
-                        'instructions' => t('Must match the access key set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECTMONITOR_ACCESSKEY.', category: 'project-monitor'),
+                        'instructions' => t('Copy this key into the monitored site’s `.env` file, as `PROJECTMONITOR_ACCESSKEY`.', category: 'project-monitor'),
                         'uid' => Projects::LAYOUT_UIDS['accessKey'],
                     ]),
                 ),
@@ -391,6 +392,11 @@ class Project extends Element
         // This site's own project never stores a key
         if ($this->isSelf) {
             $this->accessKey = null;
+        }
+
+        // If any other project has no key yet, give it one
+        if (!$this->isSelf && '' === trim((string) $this->accessKey)) {
+            $this->accessKey = AccessKey::generate();
         }
 
         // Run parent method

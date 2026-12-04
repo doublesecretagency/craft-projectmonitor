@@ -16,7 +16,7 @@ These problems can be fixed in the [project's settings](/projects/), on your Pro
 
 ### This project has no access key yet.
 
-The project was saved without an access key. Edit the project, and add the same key which is set on the monitored site.
+The project doesn't have an access key yet. Edit the project and save it to create one, then copy the key into the monitored site's `.env` file.
 
 ### This project has no valid URL.
 
@@ -26,7 +26,7 @@ The project's URL couldn't be read. Edit the project, and enter the site's addre
 
 The site was reached, but it turned the ping away. The key on the project and the key on the site must be identical.
 
-Double-check both values. Be sure the `.env` file on the monitored site contains the same key you entered for the project.
+Copy the key from the project again, and paste it into the monitored site's `.env` file.
 
 ## On the Monitored Site
 

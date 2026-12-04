@@ -377,7 +377,7 @@ class Project extends Element
             new AccessKeyField([
                 'attribute' => 'accessKey',
                 'label' => Craft::t('project-monitor', 'Access Key'),
-                'instructions' => Craft::t('project-monitor', 'Must match the access key set in Project Monitor on that site. Usually it lives in that site’s .env file, as PROJECTMONITOR_ACCESSKEY.'),
+                'instructions' => Craft::t('project-monitor', 'Copy this key into the monitored site’s `.env` file, as `PROJECTMONITOR_ACCESSKEY`.'),
                 'class' => 'code',
                 'uid' => Projects::LAYOUT_UIDS['accessKey'],
             ]),
@@ -508,6 +508,11 @@ class Project extends Element
         // This site's own project never stores a key
         if ($this->isSelf) {
             $this->accessKey = null;
+        }
+
+        // If any other project has no key yet, give it one
+        if (!$this->isSelf && '' === trim((string) $this->accessKey)) {
+            $this->accessKey = AccessKey::generate();
         }
 
         // Run parent method

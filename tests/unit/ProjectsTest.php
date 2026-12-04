@@ -67,7 +67,7 @@ class ProjectsTest extends TestCase
         $errors = Projects::validate(Projects::normalize(['name' => 'A', 'url' => 'a.com', 'accessKey' => 'Short']));
 
         $this->assertSame(['accessKey'], array_keys($errors));
-        $this->assertStringContainsString('{min}', $errors['accessKey']);
+        $this->assertStringContainsString('Regenerate', $errors['accessKey']);
     }
 
     public function testAnOverlongNameIsFlagged(): void

@@ -244,10 +244,12 @@ class PluginRegistrationTest extends TestCase
         $this->assertStringContainsString('return dirname(__DIR__);', Source::method($this->native, 'getBasePath'));
     }
 
-    public function testTheNativeLayerPublishesTheGenerateScript(): void
+    public function testTheNativeLayerPublishesTheAccessKeyScriptAndStyles(): void
     {
-        $this->assertStringContainsString("__DIR__.'/../templates/_assets/generate-native.js' => 'generate.js',", $this->native);
-        $this->assertFileExists(Source::root().'/src/templates/_assets/generate-native.js');
+        $this->assertStringContainsString("__DIR__.'/../templates/_assets/access-key.js' => 'access-key.js',", $this->native);
+        $this->assertStringContainsString("__DIR__.'/../templates/_assets/access-key.css' => 'access-key.css',", $this->native);
+        $this->assertFileExists(Source::root().'/src/templates/_assets/access-key.js');
+        $this->assertFileExists(Source::root().'/src/templates/_assets/access-key.css');
     }
 
     // ========================================================================= //

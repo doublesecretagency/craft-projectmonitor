@@ -77,7 +77,7 @@ class Projects
 
         // If the access key has the wrong shape, flag it
         if (null !== $columns['accessKey'] && !AccessKey::isValid($columns['accessKey'])) {
-            $errors['accessKey'] = 'Use at least {min} lowercase letters and numbers.';
+            $errors['accessKey'] = 'This access key isn’t valid. Regenerate it to get a new one.';
         }
 
         // Return the errors

@@ -18,7 +18,7 @@ Both editions share the same settings.
 
 _string_ - Defaults to `'$PROJECTMONITOR_ACCESSKEY'`.
 
-Outside pings must carry this key to get an answer. It must be **at least 16 characters**, using only **lowercase letters and digits**.
+Outside pings must carry this key to get an answer. Copy it from the site's project on your Pro site.
 
 A Pro site doesn't need one to keep an eye on itself. The key only matters when another site pings this one.
 

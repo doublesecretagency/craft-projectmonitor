@@ -21,7 +21,7 @@ For the complete list, see the [report format...](/report-format)
 
 ## The Access Key
 
-Every monitored site has its own access key, which must be **at least 16 characters** of lowercase letters and digits.
+Every monitored site has its own access key: **32 random letters and numbers**, created by your Pro site.
 
 - The key only travels in a request header (`X-Project-Monitor-Access-Key`), never in the URL.
 - Every ping is sent over **https**.
@@ -52,7 +52,7 @@ Project Monitor never calls home. No data is ever sent to Double Secret Agency.
 
 If you think a key may have been exposed, replace it:
 
-1. On your Pro site, edit the project and use [Generate random key](/projects/#generate-random-key).
+1. On your Pro site, edit the project and [regenerate its key](/projects/#the-access-key), then save.
 2. Copy the new key into the monitored site's `.env` file.
 3. Ping the project to confirm everything still matches.
 

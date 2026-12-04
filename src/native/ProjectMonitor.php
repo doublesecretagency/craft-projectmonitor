@@ -105,7 +105,14 @@ class ProjectMonitor extends Plugin
      * @inheritdoc
      */
     protected array $scripts = [
-        __DIR__.'/../templates/_assets/generate-native.js' => 'generate.js',
+        __DIR__.'/../templates/_assets/access-key.js' => 'access-key.js',
+    ];
+
+    /**
+     * @inheritdoc
+     */
+    protected array $styles = [
+        __DIR__.'/../templates/_assets/access-key.css' => 'access-key.css',
     ];
 
     /**
