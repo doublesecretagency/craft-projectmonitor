@@ -36,11 +36,6 @@ class Monitor
     private $_dispatch;
 
     /**
-     * @var callable Returns this site's own security string.
-     */
-    private $_ownSecurityString;
-
-    /**
      * @var callable Returns the HTTP client which sends each ping.
      */
     private $_client;
@@ -58,16 +53,14 @@ class Monitor
     /**
      * @param Store $store Reads and writes the plugin's tables.
      * @param callable $dispatch Queues the job for a ping, given its ID.
-     * @param callable $ownSecurityString Returns this site's own security string.
      * @param callable $client Returns the HTTP client which sends each ping.
      * @param Releases|null $releases Links each version to its release on GitHub.
      * @param callable|null $ownReport Returns this site's own health report.
      */
-    public function __construct(Store $store, callable $dispatch, callable $ownSecurityString, callable $client, ?Releases $releases = null, ?callable $ownReport = null)
+    public function __construct(Store $store, callable $dispatch, callable $client, ?Releases $releases = null, ?callable $ownReport = null)
     {
         $this->_store = $store;
         $this->_dispatch = $dispatch;
-        $this->_ownSecurityString = $ownSecurityString;
         $this->_client = $client;
         $this->_releases = $releases;
         $this->_ownReport = $ownReport;
@@ -88,18 +81,13 @@ class Monitor
     /**
      * Get the security string a project's pings carry.
      *
-     * This site's own project uses this site's own security string.
-     *
      * @param array $project
      * @return string|null
      */
     public function securityString(array $project): ?string
     {
-        // Get the security string
-        $value = (!empty($project['isSelf']) ? ($this->_ownSecurityString)() : ($project['securityString'] ?? null));
-
         // Get the trimmed security string
-        $value = trim((string) $value);
+        $value = trim((string) ($project['securityString'] ?? null));
 
         // Return the security string, if there is one
         return ('' === $value ? null : $value);

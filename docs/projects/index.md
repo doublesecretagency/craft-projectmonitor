@@ -73,7 +73,7 @@ A disabled project won't appear on the monitor, and won't be pinged by **Ping Al
 
 When Pro is installed, the site adds itself as the first project.
 
-This project has no **Security String** field. Its pings use the security string from this site's own [settings](/getting-started/settings#security-string).
+This project has no **Security String** field. It checks on itself directly, without needing one.
 
 It can't be deleted, but it can be disabled.
 

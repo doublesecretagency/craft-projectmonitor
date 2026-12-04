@@ -244,7 +244,8 @@
     background: var(--white, #fff);
 }
 
-.pm-panel {
+/* Raw JSON runs full width, so its toggle can sit under the row's chevron */
+.pm-panel > :not(.pm-raw) {
     max-width: 1040px;
 }
 
@@ -464,9 +465,32 @@
 }
 
 .pm-raw summary {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
     width: fit-content;
+    margin-inline-start: auto;
+    padding-inline-end: 4px;
+    list-style: none;
     color: var(--link-color, #2563eb);
     cursor: pointer;
+}
+
+.pm-raw summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Triangle under the row's chevron, pointing left when closed and down when open */
+.pm-raw summary::after {
+    content: "";
+    border-block: 5px solid transparent;
+    border-inline-end: 8px solid currentColor;
+    transition: transform .2s ease-out;
+}
+
+.pm-raw[open] summary::after {
+    transform: rotate(-90deg);
 }
 
 .pm-raw pre {

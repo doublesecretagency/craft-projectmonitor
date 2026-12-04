@@ -17,7 +17,6 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\TextField;
 use CraftCms\Cms\Ui\Contracts\Node;
-use CraftCms\Cms\Ui\Nodes\MarkdownContent;
 use doublesecretagency\projectmonitor\core\SecurityString;
 
 use function CraftCms\Cms\t;
@@ -39,16 +38,13 @@ class SecurityStringField extends TextField
     public const string EVENT = 'project-monitor:generate';
 
     /**
-     * This site's own project uses this site's own setting, so it shows a note instead.
+     * Hide the field on this site's own project, which doesn't need a security string.
      */
     public function uiNode(FieldLayoutElementContext $context): ?Node
     {
-        // If it's this site's own project, explain instead
+        // If it's this site's own project, show nothing
         if ($context->element && !empty($context->element->isSelf)) {
-            return MarkdownContent::make(
-                'project-monitor-self-note',
-                t('This is this site’s own project. Its pings use the security string in this site’s Project Monitor settings.', category: 'project-monitor'),
-            );
+            return null;
         }
 
         // Run parent method

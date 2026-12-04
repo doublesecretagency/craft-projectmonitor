@@ -45,9 +45,6 @@ class MonitorTest extends TestCase
     /** @var MockHandler */
     private MockHandler $responses;
 
-    /** @var string|null This site's own security string. */
-    private ?string $own = 'ownownownownownown';
-
     /** @var callable|null Builds this site's own report, or null to wire none. */
     private $ownReport;
 
@@ -74,7 +71,6 @@ class MonitorTest extends TestCase
         return new Monitor(
             $this->store,
             fn(int $id) => $this->queued[] = $id,
-            fn() => $this->own,
             static fn() => new Client(['handler' => $stack]),
             null,
             $this->ownReport ? function () {
@@ -130,13 +126,10 @@ class MonitorTest extends TestCase
         $this->assertSame(Pings::ERROR_NO_URL, $this->store->ping($pingId)['errorCode']);
     }
 
-    public function testThisSiteUsesItsOwnSettingNotTheColumn(): void
+    public function testThisSitesOwnProjectCarriesNoSecurityString(): void
     {
-        $monitor = $this->monitor();
-
         $self = $this->project(['isSelf' => true, 'securityString' => null]);
-        $this->assertSame('ownownownownownown', $monitor->securityString($self));
-
+        $this->assertNull($this->monitor()->securityString($self));
     }
 
     // ========================================================================= //
@@ -160,8 +153,7 @@ class MonitorTest extends TestCase
 
     public function testASelfPingNeedsNoSecurityStringOrUrl(): void
     {
-        // No own string, no URL: both used to block this site's own row
-        $this->own = null;
+        // No string, no URL: both used to block this site's own row
         $self = $this->project(['isSelf' => true, 'securityString' => null, 'url' => null]);
         $monitor = $this->monitor();
 

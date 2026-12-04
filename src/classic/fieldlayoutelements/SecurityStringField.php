@@ -30,9 +30,9 @@ class SecurityStringField extends TextField
      */
     public function formHtml(?ElementInterface $element = null, bool $static = false): ?string
     {
-        // This site's own project uses this site's own setting
+        // This site's own project doesn't need a security string
         if ($element && !empty($element->isSelf)) {
-            return Html::tag('div', Html::tag('p', Html::encode(Craft::t('project-monitor', 'This is this site’s own project. Its pings use the security string in this site’s Project Monitor settings.')), ['class' => 'light']), ['class' => 'field']);
+            return null;
         }
 
         // Run parent method

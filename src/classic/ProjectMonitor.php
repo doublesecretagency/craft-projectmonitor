@@ -232,9 +232,6 @@ class ProjectMonitor extends Plugin
                 // Queue the ping, ahead of slower jobs
                 Queue::push(new PingProject(['pingId' => $pingId]), 10);
             },
-            function () {
-                return $this->getOwnSecurityString();
-            },
             static function () {
                 return Craft::createGuzzleClient();
             },

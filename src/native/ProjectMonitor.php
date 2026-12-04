@@ -206,7 +206,6 @@ class ProjectMonitor extends Plugin
                 // Queue the ping
                 PingProject::dispatch($pingId);
             },
-            fn () => $this->getOwnSecurityString(),
             static fn () => new Client(),
             new Releases(
                 static fn () => new Client(),
