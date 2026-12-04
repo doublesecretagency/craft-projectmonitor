@@ -64,9 +64,13 @@ class PluginRegistrationTest extends TestCase
         $this->assertSame('pro', ProjectMonitor::EDITION_PRO);
     }
 
-    public function testThePermissionHandleIsPrefixedWithThePluginHandle(): void
+    public function testThePermissionHandlesArePrefixedWithThePluginHandle(): void
     {
-        $this->assertSame('project-monitor-manageProjects', ProjectMonitor::PERMISSION_MANAGE);
+        $this->assertSame('project-monitor-viewProjects', ProjectMonitor::PERMISSION_VIEW);
+        $this->assertSame('project-monitor-viewSecurityStrings', ProjectMonitor::PERMISSION_VIEW_STRINGS);
+        $this->assertSame('project-monitor-createProjects', ProjectMonitor::PERMISSION_CREATE);
+        $this->assertSame('project-monitor-saveProjects', ProjectMonitor::PERMISSION_SAVE);
+        $this->assertSame('project-monitor-deleteProjects', ProjectMonitor::PERMISSION_DELETE);
     }
 
     public function testTheClassicDefaults(): void
@@ -86,7 +90,11 @@ class PluginRegistrationTest extends TestCase
         return [
             'lite edition' => ["EDITION_LITE = 'lite';"],
             'pro edition' => ["EDITION_PRO = 'pro';"],
-            'permission' => ["PERMISSION_MANAGE = 'project-monitor-manageProjects';"],
+            'view permission' => ["PERMISSION_VIEW = 'project-monitor-viewProjects';"],
+            'view strings permission' => ["PERMISSION_VIEW_STRINGS = 'project-monitor-viewSecurityStrings';"],
+            'create permission' => ["PERMISSION_CREATE = 'project-monitor-createProjects';"],
+            'save permission' => ["PERMISSION_SAVE = 'project-monitor-saveProjects';"],
+            'delete permission' => ["PERMISSION_DELETE = 'project-monitor-deleteProjects';"],
             'schema version' => ["public string \$schemaVersion = '1.0.0';"],
             'settings page' => ['public bool $hasCpSettings = true;'],
             'editions list' => ["return [\n            self::EDITION_LITE,\n            self::EDITION_PRO,\n        ];"],
@@ -165,7 +173,14 @@ class PluginRegistrationTest extends TestCase
         $this->assertNotFalse($proBail);
         $this->assertNotFalse($permissions);
         $this->assertLessThan($permissions, $proBail);
-        $this->assertStringContainsString("self::PERMISSION_MANAGE => [\n                            'label' => Craft::t('project-monitor', 'Manage projects'),", $init);
+
+        // View projects holds the other four, like Craft's own entry permissions
+        $view = substr($init, strpos($init, 'self::PERMISSION_VIEW => ['));
+        $this->assertStringContainsString("'label' => Craft::t('project-monitor', 'View projects'),", $view);
+        $nested = substr($view, strpos($view, "'nested' => ["));
+        foreach (['PERMISSION_VIEW_STRINGS', 'PERMISSION_CREATE', 'PERMISSION_SAVE', 'PERMISSION_DELETE'] as $child) {
+            $this->assertStringContainsString("self::{$child} => [", $nested, $child);
+        }
     }
 
     public function testTheNativePermissionIsRegisteredOnlyOnPro(): void
@@ -173,7 +188,13 @@ class PluginRegistrationTest extends TestCase
         $permissions = Source::method($this->native, 'getPermissions');
 
         $this->assertMatchesRegularExpression('/if \(!\$this->isPro\(\)\) \{\s*return \[\];\s*\}/', $permissions);
-        $this->assertStringContainsString("new Permission(self::PERMISSION_MANAGE, t('Manage projects', category: 'project-monitor'))", $permissions);
+        $this->assertStringContainsString("self::PERMISSION_VIEW,\n                t('View projects', category: 'project-monitor'),", $permissions);
+
+        // View projects holds the other four, like Craft's own entry permissions
+        $nested = substr($permissions, strpos($permissions, 'nested: collect(['));
+        foreach (['PERMISSION_VIEW_STRINGS', 'PERMISSION_CREATE', 'PERMISSION_SAVE', 'PERMISSION_DELETE'] as $child) {
+            $this->assertStringContainsString("new Permission(self::{$child},", $nested, $child);
+        }
     }
 
     public function testTheClassicPermissionsAreHeadedWithTheChosenName(): void

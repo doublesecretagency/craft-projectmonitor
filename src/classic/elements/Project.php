@@ -13,6 +13,8 @@ namespace doublesecretagency\projectmonitor\elements;
 
 use Craft;
 use craft\base\Element;
+use craft\db\Query;
+use craft\db\Table;
 use craft\elements\actions\Delete;
 use craft\elements\actions\SetStatus;
 use craft\elements\User;
@@ -66,6 +68,11 @@ class Project extends Element
      * @var FieldLayout|null The edit form, once built.
      */
     private static ?FieldLayout $_fieldLayout = null;
+
+    /**
+     * @var array Whether each project ID is still an unpublished draft, once looked up.
+     */
+    private static array $_unpublished = [];
 
     // ========================================================================= //
 
@@ -173,17 +180,18 @@ class Project extends Element
     }
 
     /**
-     * Whether the current user may add, edit, delete and reorder projects.
+     * Whether the current user has a project permission.
      *
+     * @param string $permission One of the plugin's `PERMISSION_*` constants.
      * @return bool
      */
-    public static function currentUserCanManage(): bool
+    public static function currentUserCan(string $permission): bool
     {
         // Get the current user
         $user = Craft::$app->getUser()->getIdentity();
 
-        // Return whether they may manage projects
-        return ($user && ProjectMonitor::getInstance()->isPro() && $user->can(ProjectMonitor::PERMISSION_MANAGE));
+        // Return whether they have the permission
+        return ($user && static::_userCan($user, $permission));
     }
 
     // ========================================================================= //
@@ -199,10 +207,26 @@ class Project extends Element
                 'label' => Craft::t('project-monitor', 'All projects'),
                 'criteria' => [],
                 'structureId' => static::structureId(),
-                'structureEditable' => (Craft::$app->getRequest()->getIsConsoleRequest() || static::currentUserCanManage()),
+                'structureEditable' => (Craft::$app->getRequest()->getIsConsoleRequest() || static::currentUserCan(ProjectMonitor::PERMISSION_SAVE)),
                 'defaultSort' => ['structure', 'asc'],
             ],
         ];
+    }
+
+    /**
+     * Exports include every security string, so they need View security strings.
+     *
+     * @inheritdoc
+     */
+    protected static function defineExporters(string $source): array
+    {
+        // If the user can't see security strings, offer no exports
+        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
+            return [];
+        }
+
+        // Run parent method
+        return parent::defineExporters($source);
     }
 
     /**
@@ -407,21 +431,26 @@ class Project extends Element
     }
 
     /**
-     * Opening a project shows its security string, so it needs Manage projects too.
-     *
      * @inheritdoc
      */
     public function canView(User $user): bool
     {
-        return $this->canSave($user);
+        return static::_userCan($user, ProjectMonitor::PERMISSION_VIEW);
     }
 
     /**
+     * A new project, or one still being created, needs Create projects instead of Save projects.
+     * Publishing checks a copy of the draft that looks saved, so the database decides.
+     *
      * @inheritdoc
      */
     public function canSave(User $user): bool
     {
-        return (ProjectMonitor::getInstance()->isPro() && $user->can(ProjectMonitor::PERMISSION_MANAGE));
+        // Whether the project is still being created
+        $isNew = (!$this->id || $this->getIsUnpublishedDraft() || static::_isUnpublished($this->id));
+
+        // Return whether the user can create or save it
+        return static::_userCan($user, ($isNew ? ProjectMonitor::PERMISSION_CREATE : ProjectMonitor::PERMISSION_SAVE));
     }
 
     /**
@@ -431,7 +460,23 @@ class Project extends Element
      */
     public function canDelete(User $user): bool
     {
-        return (!$this->isSelf && $this->canSave($user));
+        return (!$this->isSelf && static::_userCan($user, ProjectMonitor::PERMISSION_DELETE));
+    }
+
+    /**
+     * Without View security strings, a posted string is ignored, so the stored one survives.
+     *
+     * @inheritdoc
+     */
+    public function setAttributesFromRequest(array $values): void
+    {
+        // If the user can't see security strings, drop it
+        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
+            unset($values['securityString']);
+        }
+
+        // Run parent method
+        parent::setAttributesFromRequest($values);
     }
 
     /**
@@ -513,7 +558,7 @@ class Project extends Element
                 return ($this->projectUrl ? Html::tag('code', Html::encode($this->projectUrl)) : '');
             case 'securityString':
                 if ($this->isSelf) {
-                    return Html::tag('span', Craft::t('project-monitor', 'From this site’s settings'), ['class' => 'light']);
+                    return Html::tag('span', Craft::t('project-monitor', 'Not needed'), ['class' => 'light']);
                 }
                 return ($this->securityString
                     ? Craft::t('project-monitor', 'Set')
@@ -522,6 +567,40 @@ class Project extends Element
 
         // Let Craft render it
         return null;
+    }
+
+    /**
+     * Whether a user has a project permission. Each one needs Pro, and View projects too.
+     *
+     * @param User $user
+     * @param string $permission One of the plugin's `PERMISSION_*` constants.
+     * @return bool
+     */
+    private static function _userCan(User $user, string $permission): bool
+    {
+        // If not Pro, bail
+        if (!ProjectMonitor::getInstance()->isPro()) {
+            return false;
+        }
+
+        // Return whether they can view projects, and have the permission
+        return ($user->can(ProjectMonitor::PERMISSION_VIEW) && $user->can($permission));
+    }
+
+    /**
+     * Whether a project is still an unpublished draft in the database.
+     *
+     * @param int $id
+     * @return bool
+     */
+    private static function _isUnpublished(int $id): bool
+    {
+        // Return whether its element row is still a draft
+        return static::$_unpublished[$id] ??= (bool) (new Query())
+            ->from(Table::ELEMENTS)
+            ->where(['id' => $id])
+            ->andWhere(['not', ['draftId' => null]])
+            ->exists();
     }
 
     /**

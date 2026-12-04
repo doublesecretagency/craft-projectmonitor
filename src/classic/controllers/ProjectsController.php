@@ -38,10 +38,9 @@ class ProjectsController extends Controller
             throw new ForbiddenHttpException('Project Monitor Pro is required.');
         }
 
-        // Require access to the plugin, and permission to manage projects
-        // (the index can export every attribute, security strings included)
+        // Require access to the plugin, and permission to view projects
         $this->requirePermission('accessPlugin-project-monitor');
-        $this->requirePermission(ProjectMonitor::PERMISSION_MANAGE);
+        $this->requirePermission(ProjectMonitor::PERMISSION_VIEW);
 
         // Run parent method
         return parent::beforeAction($action);
@@ -57,7 +56,7 @@ class ProjectsController extends Controller
         return $this->renderTemplate('project-monitor/_classic/projects', [
             'pluginName' => ProjectMonitor::getInstance()->getDisplayName(),
             'monitorUrl' => UrlHelper::cpUrl('project-monitor'),
-            'canManage' => Project::currentUserCanManage(),
+            'canCreate' => Project::currentUserCan(ProjectMonitor::PERMISSION_CREATE),
         ]);
     }
 

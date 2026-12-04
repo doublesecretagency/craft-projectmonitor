@@ -15,6 +15,7 @@ use Craft;
 use craft\helpers\UrlHelper;
 use craft\web\Controller;
 use craft\web\View;
+use doublesecretagency\projectmonitor\elements\Project;
 use doublesecretagency\projectmonitor\ProjectMonitor;
 use yii\web\BadRequestHttpException;
 use yii\web\ForbiddenHttpException;
@@ -63,7 +64,7 @@ class MonitorController extends Controller
             'pluginName'  => $plugin->getDisplayName(),
             'rows'        => $this->_rows($projects),
             'urls'        => $plugin->getMonitorUrls(),
-            'canManage'   => $this->_canManage(),
+            'canCreate'   => Project::currentUserCan(ProjectMonitor::PERMISSION_CREATE),
             'projectsUrl' => UrlHelper::cpUrl('project-monitor/projects'),
         ]);
     }
@@ -172,20 +173,6 @@ class MonitorController extends Controller
     }
 
     // ========================================================================= //
-
-    /**
-     * Whether the current user can manage projects.
-     *
-     * @return bool
-     */
-    private function _canManage(): bool
-    {
-        // Get the current user
-        $user = Craft::$app->getUser();
-
-        // Return whether they may manage projects
-        return ($user->getIsAdmin() || $user->checkPermission(ProjectMonitor::PERMISSION_MANAGE));
-    }
 
     /**
      * Get everything the table shows for a set of projects.

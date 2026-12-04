@@ -278,8 +278,14 @@ class DualLayerTest extends TestCase
             'fixed url uid' => ["Projects::LAYOUT_UIDS['projectUrl']"],
             'fixed string uid' => ["Projects::LAYOUT_UIDS['securityString']"],
             'url attribute' => ["'attribute' => 'projectUrl'"],
-            'self cannot be deleted' => ['return (!$this->isSelf && $this->canSave($user));'],
-            'viewing needs manage' => ['return $this->canSave($user);'],
+            'self cannot be deleted' => ['return (!$this->isSelf && static::'],
+            'deleting needs delete' => ['ProjectMonitor::PERMISSION_DELETE));'],
+            'viewing needs view' => ['($user, ProjectMonitor::PERMISSION_VIEW);'],
+            'unsaved drafts count as new' => ['$isNew = (!$this->id || $this->getIsUnpublishedDraft() || static::'],
+            'new needs create, else save' => ['($isNew ? ProjectMonitor::PERMISSION_CREATE : ProjectMonitor::PERMISSION_SAVE)'],
+            'every permission needs view' => ['return ($user->can(ProjectMonitor::PERMISSION_VIEW) && $user->can($permission));'],
+            'posted string needs view strings' => ["if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {\n            unset(\$values['securityString']);"],
+            'exports need view strings' => ["if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {\n            return [];"],
             'no drafts' => ['public function canCreateDrafts(User $user): bool'],
             'edit url' => ['"project-monitor/projects/{$this->id}"'],
             'appended when new' => ['appendToRoot($this->structureId, $this)'],
@@ -294,11 +300,42 @@ class DualLayerTest extends TestCase
         $this->assertStringContainsString($needle, $this->code('src/native/Elements/Project.php'), 'native');
     }
 
-    public function testTheProjectsIndexNeedsManageProjectsOnBothLayers(): void
+    /**
+     * The native element class is declared as `doublesecretagency\projectmonitor\elements\Project`,
+     * though its file lives in src/native/Elements/. Referencing it by the folder name makes the
+     * autoloader load that file a second time, and Craft 6 dies with "Cannot redeclare class"
+     * (found in the browser 2026-12-04, from SecurityStringField and MonitorController).
+     */
+    public function testNoNativeFileReferencesProjectByItsFolderName(): void
     {
-        // The index's Export includes every attribute, security strings included.
-        $this->assertStringContainsString('$this->requirePermission(ProjectMonitor::PERMISSION_MANAGE);', $this->code('src/classic/controllers/ProjectsController.php'));
-        $this->assertStringContainsString('abort_unless(Gate::allows(ProjectMonitor::PERMISSION_MANAGE), 403);', $this->code('src/native/Http/RequirePro.php'));
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("{$this->root}/src/native"));
+        foreach ($files as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+            $code = file_get_contents($file->getPathname());
+            $this->assertStringNotContainsString('use doublesecretagency\\projectmonitor\\native\\Elements\\Project;', $code, $file->getPathname());
+
+            // A file inside native\Elements that calls Project:: unqualified must import the real class
+            if (str_contains($code, 'namespace doublesecretagency\\projectmonitor\\native\\Elements;') && preg_match('/[^\\\w]Project::/', $code)) {
+                $this->assertStringContainsString('use doublesecretagency\\projectmonitor\\elements\\Project;', $code, $file->getPathname());
+            }
+        }
+    }
+
+    /**
+     * On Craft 6, currentUser() returns the app's own user model, not Craft's User element.
+     */
+    public function testTheNativePermissionHelperAcceptsEitherUserClass(): void
+    {
+        $this->assertStringContainsString('private static function userCan(object $user, string $permission): bool', $this->code('src/native/Elements/Project.php'));
+    }
+
+    public function testTheProjectsIndexNeedsViewProjectsOnBothLayers(): void
+    {
+        // Exports, which include every security string, are refused separately by defineExporters().
+        $this->assertStringContainsString('$this->requirePermission(ProjectMonitor::PERMISSION_VIEW);', $this->code('src/classic/controllers/ProjectsController.php'));
+        $this->assertStringContainsString('abort_unless(Gate::allows(ProjectMonitor::PERMISSION_VIEW), 403);', $this->code('src/native/Http/RequirePro.php'));
     }
 
     public function testBothInstallMigrationsCreateTheStructure(): void

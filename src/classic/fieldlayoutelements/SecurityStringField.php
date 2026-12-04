@@ -14,8 +14,11 @@ namespace doublesecretagency\projectmonitor\classic\fieldlayoutelements;
 use Craft;
 use craft\base\ElementInterface;
 use craft\fieldlayoutelements\TextField;
+use craft\helpers\Cp;
 use craft\helpers\Html;
 use doublesecretagency\projectmonitor\core\SecurityString;
+use doublesecretagency\projectmonitor\elements\Project;
+use doublesecretagency\projectmonitor\ProjectMonitor;
 
 /**
  * The security string input, with a button which generates one, on Craft 4 and 5.
@@ -33,6 +36,13 @@ class SecurityStringField extends TextField
         // This site's own project doesn't need a security string
         if ($element && !empty($element->isSelf)) {
             return null;
+        }
+
+        // If the user can't see security strings, only say whether one is set
+        if ($element && !Project::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
+            return Cp::fieldHtml(Html::textInput('', static::status($element), ['class' => 'text fullwidth', 'disabled' => true]), [
+                'label' => $this->label(),
+            ]);
         }
 
         // Run parent method
@@ -68,6 +78,17 @@ class SecurityStringField extends TextField
 
         // Return the input and button
         return $html;
+    }
+
+    /**
+     * Get whether a project's security string is set, in words.
+     *
+     * @param ElementInterface $element
+     * @return string
+     */
+    public static function status(ElementInterface $element): string
+    {
+        return (trim((string) ($element->securityString ?? '')) !== '' ? Craft::t('project-monitor', 'Set') : Craft::t('project-monitor', 'Missing'));
     }
 
     /**

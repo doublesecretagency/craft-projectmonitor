@@ -23,7 +23,7 @@
     {% if rows is empty %}
         <div class="zilch pm-empty">
             <p>{{ 'No projects yet.'|t('project-monitor') }}</p>
-            {% if canManage %}
+            {% if canCreate %}
                 <p><a class="btn submit" href="{{ projectsUrl }}">{{ 'Add a project'|t('project-monitor') }}</a></p>
             {% endif %}
         </div>

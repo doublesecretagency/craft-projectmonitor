@@ -17,7 +17,12 @@ use CraftCms\Cms\Element\Contracts\ElementInterface;
 use CraftCms\Cms\FieldLayout\FieldLayoutElementContext;
 use CraftCms\Cms\FieldLayout\LayoutElements\TextField;
 use CraftCms\Cms\Ui\Contracts\Node;
+use CraftCms\Cms\Ui\Controls\Text;
+use CraftCms\Cms\Ui\Enums\ControlMode;
+use CraftCms\Cms\Ui\Nodes\Field;
 use doublesecretagency\projectmonitor\core\SecurityString;
+use doublesecretagency\projectmonitor\elements\Project;
+use doublesecretagency\projectmonitor\ProjectMonitor;
 
 use function CraftCms\Cms\t;
 
@@ -39,12 +44,20 @@ class SecurityStringField extends TextField
 
     /**
      * Hide the field on this site's own project, which doesn't need a security string.
+     * A user without View security strings only sees whether one is set.
      */
     public function uiNode(FieldLayoutElementContext $context): ?Node
     {
         // If it's this site's own project, show nothing
         if ($context->element && !empty($context->element->isSelf)) {
             return null;
+        }
+
+        // If the user can't see security strings, only say whether one is set
+        if ($context->element && !Project::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
+            return Field::make($this->label(), Text::make($this->attribute())
+                ->value(trim((string) ($context->element->securityString ?? '')) !== '' ? t('Set', category: 'project-monitor') : t('Missing', category: 'project-monitor'))
+                ->mode(ControlMode::Disabled));
         }
 
         // Run parent method

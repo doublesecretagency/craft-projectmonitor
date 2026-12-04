@@ -12,7 +12,7 @@ While a project is failing, its row keeps the values from the last successful pi
 
 ## On Your Pro Site
 
-These problems can be fixed in the [project's settings](/projects/), on your Pro site.
+These problems can be fixed in the [project's settings](/projects/), on your Pro site. Changing a project's security string requires the **Save projects** and **View security strings** [permissions](/projects/permissions).
 
 ### This project has no security string yet.
 

@@ -15,6 +15,7 @@ namespace doublesecretagency\projectmonitor\elements;
 
 use CraftCms\Cms\Element\Actions\Delete;
 use CraftCms\Cms\Element\Actions\SetStatus;
+use CraftCms\Cms\Database\Table;
 use CraftCms\Cms\Element\Element;
 use CraftCms\Cms\FieldLayout\FieldLayout;
 use CraftCms\Cms\FieldLayout\FieldLayoutTab;
@@ -67,6 +68,11 @@ class Project extends Element
      * @var int|null|false ID of the structure, once looked up.
      */
     private static int|null|false $structureIdCache = false;
+
+    /**
+     * @var array Whether each project ID is still an unpublished draft, once looked up.
+     */
+    private static array $unpublishedCache = [];
 
     // ========================================================================= //
 
@@ -137,17 +143,51 @@ class Project extends Element
     }
 
     /**
-     * Whether the current user may add, edit, delete and reorder projects.
+     * Whether the current user has a project permission.
      *
+     * @param string $permission One of the plugin's `PERMISSION_*` constants.
      * @return bool
      */
-    public static function currentUserCanManage(): bool
+    public static function currentUserCan(string $permission): bool
     {
         // Get the current user
         $user = currentUser();
 
-        // Return whether they may manage projects
-        return ($user && ProjectMonitor::getInstance()->isPro() && $user->can(ProjectMonitor::PERMISSION_MANAGE));
+        // Return whether they have the permission
+        return ($user && static::userCan($user, $permission));
+    }
+
+    /**
+     * Whether a project is still an unpublished draft in the database.
+     *
+     * @param int $id
+     * @return bool
+     */
+    private static function isUnpublished(int $id): bool
+    {
+        // Return whether its element row is still a draft
+        return static::$unpublishedCache[$id] ??= DB::table(Table::ELEMENTS)
+            ->where('id', $id)
+            ->whereNotNull('draftId')
+            ->exists();
+    }
+
+    /**
+     * Whether a user has a project permission. Each one needs Pro, and View projects too.
+     *
+     * @param object $user A Craft user, or the user from `currentUser()`, which is a different class.
+     * @param string $permission One of the plugin's `PERMISSION_*` constants.
+     * @return bool
+     */
+    private static function userCan(object $user, string $permission): bool
+    {
+        // If not Pro, bail
+        if (!ProjectMonitor::getInstance()->isPro()) {
+            return false;
+        }
+
+        // Return whether they can view projects, and have the permission
+        return ($user->can(ProjectMonitor::PERMISSION_VIEW) && $user->can($permission));
     }
 
     // ========================================================================= //
@@ -160,10 +200,24 @@ class Project extends Element
                 'label' => t('All projects', category: 'project-monitor'),
                 'criteria' => [],
                 'structureId' => static::structureId(),
-                'structureEditable' => (app()->runningInConsole() || static::currentUserCanManage()),
+                'structureEditable' => (app()->runningInConsole() || static::currentUserCan(ProjectMonitor::PERMISSION_SAVE)),
                 'defaultSort' => ['structure', 'asc'],
             ],
         ];
+    }
+
+    /**
+     * Exports include every security string, so they need View security strings.
+     */
+    protected static function defineExporters(string $source): array
+    {
+        // If the user can't see security strings, offer no exports
+        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
+            return [];
+        }
+
+        // Run parent method
+        return parent::defineExporters($source);
     }
 
     protected static function defineActions(string $source): array
@@ -202,7 +256,7 @@ class Project extends Element
         return match ($attribute) {
             'projectUrl' => ($this->projectUrl ? Html::tag('code', Html::encode($this->projectUrl)) : ''),
             'securityString' => match (true) {
-                $this->isSelf => Html::tag('span', t('From this site’s settings', category: 'project-monitor'), ['class' => 'light']),
+                $this->isSelf => Html::tag('span', t('Not needed', category: 'project-monitor'), ['class' => 'light']),
                 (bool) $this->securityString => t('Set', category: 'project-monitor'),
                 default => Html::tag('span', t('Missing', category: 'project-monitor'), ['class' => 'error']),
             },
@@ -273,17 +327,22 @@ class Project extends Element
         ];
     }
 
-    /**
-     * Opening a project shows its security string, so it needs Manage projects too.
-     */
     public function canView(User $user): bool
     {
-        return $this->canSave($user);
+        return static::userCan($user, ProjectMonitor::PERMISSION_VIEW);
     }
 
+    /**
+     * A new project, or one still being created, needs Create projects instead of Save projects.
+     * Publishing checks a copy of the draft that looks saved, so the database decides.
+     */
     public function canSave(User $user): bool
     {
-        return (ProjectMonitor::getInstance()->isPro() && $user->can(ProjectMonitor::PERMISSION_MANAGE));
+        // Whether the project is still being created
+        $isNew = (!$this->id || $this->getIsUnpublishedDraft() || static::isUnpublished($this->id));
+
+        // Return whether the user can create or save it
+        return static::userCan($user, ($isNew ? ProjectMonitor::PERMISSION_CREATE : ProjectMonitor::PERMISSION_SAVE));
     }
 
     /**
@@ -291,16 +350,22 @@ class Project extends Element
      */
     public function canDelete(User $user): bool
     {
-        return (!$this->isSelf && $this->canSave($user));
+        return (!$this->isSelf && static::userCan($user, ProjectMonitor::PERMISSION_DELETE));
     }
 
     /**
-     * Never take `isSelf` from a request. It decides whose security string a ping carries.
+     * Never take `isSelf` from a request, since it decides whether a ping skips HTTP.
+     * Without View security strings, a posted string is ignored too, so the stored one survives.
      */
     public function setAttributesFromRequest(array $values): void
     {
         // Drop the protected attribute
         unset($values['isSelf']);
+
+        // If the user can't see security strings, drop it
+        if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_STRINGS)) {
+            unset($values['securityString']);
+        }
 
         // Run parent method
         parent::setAttributesFromRequest($values);

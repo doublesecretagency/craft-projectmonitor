@@ -140,7 +140,7 @@ class ProjectElementTest extends TestCase
             'custom url attribute' => ['public ?string $projectUrl = null;'],
             'custom string attribute' => ['public ?string $securityString = null;'],
             'custom self attribute' => ['public bool $isSelf = false;'],
-            'manage check' => ['ProjectMonitor::getInstance()->isPro() && $user->can(ProjectMonitor::PERMISSION_MANAGE)'],
+            'permissions need pro' => ["if (!ProjectMonitor::getInstance()->isPro()) {\n            return false;\n        }"],
             'structure source' => ["'structureId' => static::structureId(),"],
             'structure order' => ["'defaultSort' => ['structure', 'asc'],"],
             'one source' => ["'key' => '*',"],
@@ -175,11 +175,11 @@ class ProjectElementTest extends TestCase
         $this->assertMatchesRegularExpression('/^\{\s*return false;\s*\}$/', Source::method($this->native, $method), 'native');
     }
 
-    public function testCanViewMatchesCanSaveOnBothLayers(): void
+    public function testCanViewNeedsViewProjectsOnBothLayers(): void
     {
-        // Opening a project shows its security string
-        $this->assertMatchesRegularExpression('/^\{\s*return \$this->canSave\(\$user\);\s*\}$/', Source::method($this->classic, 'canView'));
-        $this->assertMatchesRegularExpression('/^\{\s*return \$this->canSave\(\$user\);\s*\}$/', Source::method($this->native, 'canView'));
+        // The security string has its own permission, so viewing no longer needs Save
+        $this->assertMatchesRegularExpression('/^\{\s*return static::_?userCan\(\$user, ProjectMonitor::PERMISSION_VIEW\);\s*\}$/', Source::method($this->classic, 'canView'));
+        $this->assertMatchesRegularExpression('/^\{\s*return static::_?userCan\(\$user, ProjectMonitor::PERMISSION_VIEW\);\s*\}$/', Source::method($this->native, 'canView'));
     }
 
     public function testBothElementsShareTheStaticShape(): void
@@ -205,7 +205,7 @@ class ProjectElementTest extends TestCase
         // The string itself never reaches the index, only whether it's set
         foreach (['classic' => $this->classic, 'native' => $this->native] as $layer => $code) {
             $this->assertStringContainsString("Html::tag('code', Html::encode(\$this->projectUrl))", $code, $layer);
-            $this->assertStringContainsString("'From this site’s settings'", $code, $layer);
+            $this->assertStringContainsString("'Not needed'", $code, $layer);
             $this->assertStringContainsString("'Set'", $code, $layer);
             $this->assertStringContainsString("'Missing'", $code, $layer);
             $this->assertStringNotContainsString('Html::encode($this->securityString)', $code, $layer);
@@ -228,10 +228,10 @@ class ProjectElementTest extends TestCase
         $this->assertStringContainsString($message, $this->native);
     }
 
-    public function testOnlyManagersMayReorderProjects(): void
+    public function testOnlySaveProjectsMayReorderProjects(): void
     {
-        $this->assertStringContainsString("'structureEditable' => (Craft::\$app->getRequest()->getIsConsoleRequest() || static::currentUserCanManage()),", $this->classic);
-        $this->assertStringContainsString("'structureEditable' => (app()->runningInConsole() || static::currentUserCanManage()),", $this->native);
+        $this->assertStringContainsString("'structureEditable' => (Craft::\$app->getRequest()->getIsConsoleRequest() || static::currentUserCan(ProjectMonitor::PERMISSION_SAVE)),", $this->classic);
+        $this->assertStringContainsString("'structureEditable' => (app()->runningInConsole() || static::currentUserCan(ProjectMonitor::PERMISSION_SAVE)),", $this->native);
     }
 
     public function testTheNativeElementDeclaresItsStructure(): void
@@ -317,7 +317,7 @@ class ProjectElementTest extends TestCase
 
     public function testOnlyTheUrlAndStringArePostable(): void
     {
-        // isSelf decides whose security string a ping carries, so it must never be posted
+        // isSelf decides whether a ping skips HTTP, so it must never be posted
         $this->assertStringContainsString("\$rules[] = [['projectUrl', 'securityString'], 'safe'];", $this->classic);
         $this->assertDoesNotMatchRegularExpression("/'isSelf'[^\\n]*'safe'/", $this->classic);
 
@@ -326,7 +326,7 @@ class ProjectElementTest extends TestCase
         $this->assertSame(['projectUrl', 'securityString'], $keys[1]);
 
         // Craft 6 sets any public property from a request, so the element drops isSelf itself
-        $this->assertMatchesRegularExpression("/unset\(\\\$values\['isSelf'\]\);\s*parent::setAttributesFromRequest\(\\\$values\);/", Source::method($this->native, 'setAttributesFromRequest'));
+        $this->assertMatchesRegularExpression("/unset\(\\\$values\['isSelf'\]\);[\s\S]*parent::setAttributesFromRequest\(\\\$values\);/", Source::method($this->native, 'setAttributesFromRequest'));
     }
 
     public function testBothLayersSaveTheSameColumns(): void

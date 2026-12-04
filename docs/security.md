@@ -27,6 +27,7 @@ Every monitored site has its own security string, which must be **at least 16 ch
 - Every ping is sent over **https**.
 - The site compares the string in **constant time**, which protects against timing attacks.
 - A site without a string of its own won't share its health report with anyone.
+- On your Pro site, only users with the **View security strings** [permission](/projects/permissions) can see a project's string.
 
 We highly recommend keeping the value in the site's `.env` file, and giving every site a unique string. Learn more about [setting up monitored sites...](/getting-started/monitored-sites)
 

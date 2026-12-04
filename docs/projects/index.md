@@ -14,7 +14,7 @@ Projects are native Craft elements, stored in the database rather than in projec
 
 ## Managing Projects
 
-To see all of your projects, visit **Project Monitor → Manage Projects** in the control panel.
+To see all of your projects, visit **Project Monitor → Projects** in the control panel.
 
 <!-- screenshot: projects element index -->
 
@@ -25,7 +25,7 @@ Each row shows:
 - **Status** - Whether the project is enabled or disabled.
 - **Name** - What to call the project on the monitor.
 - **URL** - The site's address.
-- **Security String** - Either **Set**, **Missing**, or **From this site's settings**. The string itself is never shown here.
+- **Security String** - Either **Set**, **Missing**, or **Not needed** (for this site's own project). The string itself is never shown here.
 
 ## Adding a Project
 
@@ -79,7 +79,7 @@ It can't be deleted, but it can be disabled.
 
 ## Deleting a Project
 
-On the **Manage Projects** page, select the project(s) you'd like to remove. Then choose **Delete** from the actions menu.
+On the **Projects** page, select the project(s) you'd like to remove. Then choose **Delete** from the actions menu.
 
 :::warning This cannot be undone
 Deleting a project also deletes its entire ping history.
@@ -87,6 +87,6 @@ Deleting a project also deletes its entire ping history.
 
 ## Who Can Manage Projects
 
-Anyone who can see the monitor can ping projects. To view, add, edit, reorder, or delete projects, a user needs the **Manage projects** permission.
+Anyone who can see the monitor can ping projects. Viewing, adding, editing, reordering, and deleting projects each have their own permission, and a project's security string has one too.
 
 See [user permissions...](/projects/permissions)

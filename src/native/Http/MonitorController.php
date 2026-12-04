@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace doublesecretagency\projectmonitor\native\Http;
 
 use CraftCms\Cms\View\TemplateMode;
+use doublesecretagency\projectmonitor\elements\Project;
 use doublesecretagency\projectmonitor\ProjectMonitor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -46,7 +47,7 @@ class MonitorController
             'pluginName'  => $plugin->getDisplayName(),
             'rows'        => $this->rows($plugin->getMonitor()->getStore()->projects(true)),
             'urls'        => $plugin->getMonitorUrls(),
-            'canManage'   => Gate::allows(ProjectMonitor::PERMISSION_MANAGE),
+            'canCreate'   => Project::currentUserCan(ProjectMonitor::PERMISSION_CREATE),
             'projectsUrl' => cp_url('project-monitor/projects'),
         ]);
     }

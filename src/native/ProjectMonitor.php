@@ -60,9 +60,29 @@ class ProjectMonitor extends Plugin
     public const string EDITION_PRO = 'pro';
 
     /**
-     * @var string Permission to add, edit and delete projects.
+     * @var string Permission to view projects.
      */
-    public const string PERMISSION_MANAGE = 'project-monitor-manageProjects';
+    public const string PERMISSION_VIEW = 'project-monitor-viewProjects';
+
+    /**
+     * @var string Permission to see and change each project's security string.
+     */
+    public const string PERMISSION_VIEW_STRINGS = 'project-monitor-viewSecurityStrings';
+
+    /**
+     * @var string Permission to create projects.
+     */
+    public const string PERMISSION_CREATE = 'project-monitor-createProjects';
+
+    /**
+     * @var string Permission to save and reorder projects.
+     */
+    public const string PERMISSION_SAVE = 'project-monitor-saveProjects';
+
+    /**
+     * @var string Permission to delete projects.
+     */
+    public const string PERMISSION_DELETE = 'project-monitor-deleteProjects';
 
     /**
      * @inheritdoc
@@ -141,8 +161,8 @@ class ProjectMonitor extends Plugin
             ->href($this->handle)
             ->icon('tower-broadcast');
 
-        // If the user can manage projects, link both screens
-        if (Project::currentUserCanManage()) {
+        // If the user can view projects, link both screens
+        if (Project::currentUserCan(self::PERMISSION_VIEW)) {
             $item->subnav([
                 'projects' => (new NavItem())->label(t('Projects', category: 'project-monitor'))->href("{$this->handle}/projects"),
                 'monitor'  => (new NavItem())->label(t('Monitor', category: 'project-monitor'))->href($this->handle),
@@ -261,7 +281,17 @@ class ProjectMonitor extends Plugin
 
         // Return the permissions
         return [
-            new Permission(self::PERMISSION_MANAGE, t('Manage projects', category: 'project-monitor')),
+            new Permission(
+                self::PERMISSION_VIEW,
+                t('View projects', category: 'project-monitor'),
+                t('Allows viewing existing projects.', category: 'project-monitor'),
+                nested: collect([
+                    new Permission(self::PERMISSION_VIEW_STRINGS, t('View security strings', category: 'project-monitor'), t('Allows seeing and changing the security string of each project.', category: 'project-monitor')),
+                    new Permission(self::PERMISSION_CREATE, t('Create projects', category: 'project-monitor')),
+                    new Permission(self::PERMISSION_SAVE, t('Save projects', category: 'project-monitor'), t('Allows saving and reordering existing projects.', category: 'project-monitor')),
+                    new Permission(self::PERMISSION_DELETE, t('Delete projects', category: 'project-monitor')),
+                ]),
+            ),
         ];
     }
 

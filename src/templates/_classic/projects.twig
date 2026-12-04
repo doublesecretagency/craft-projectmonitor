@@ -11,7 +11,7 @@
 {% set crumbs = [{label: pluginName, url: monitorUrl}] %}
 
 {% block actionButton %}
-    {% if canManage %}
+    {% if canCreate %}
         <form method="post" accept-charset="UTF-8">
             {{ csrfInput() }}
             {{ actionInput('elements/create') }}

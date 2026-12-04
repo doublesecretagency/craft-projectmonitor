@@ -259,7 +259,7 @@ class ControllersTest extends TestCase
         preg_match_all($pattern, Source::method($this->classicMonitor, 'actionIndex'), $classic);
         preg_match_all($pattern, Source::method($this->nativeMonitor, 'index'), $native);
 
-        $this->assertSame(['pluginName', 'rows', 'urls', 'canManage', 'projectsUrl'], $classic[1]);
+        $this->assertSame(['pluginName', 'rows', 'urls', 'canCreate', 'projectsUrl'], $classic[1]);
         $this->assertSame($classic[1], $native[1]);
     }
 

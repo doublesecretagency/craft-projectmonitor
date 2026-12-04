@@ -54,9 +54,29 @@ class ProjectMonitor extends Plugin
     public const EDITION_PRO = 'pro';
 
     /**
-     * @var string Permission to add, edit and delete projects.
+     * @var string Permission to view projects.
      */
-    public const PERMISSION_MANAGE = 'project-monitor-manageProjects';
+    public const PERMISSION_VIEW = 'project-monitor-viewProjects';
+
+    /**
+     * @var string Permission to see and change each project's security string.
+     */
+    public const PERMISSION_VIEW_STRINGS = 'project-monitor-viewSecurityStrings';
+
+    /**
+     * @var string Permission to create projects.
+     */
+    public const PERMISSION_CREATE = 'project-monitor-createProjects';
+
+    /**
+     * @var string Permission to save and reorder projects.
+     */
+    public const PERMISSION_SAVE = 'project-monitor-saveProjects';
+
+    /**
+     * @var string Permission to delete projects.
+     */
+    public const PERMISSION_DELETE = 'project-monitor-deleteProjects';
 
     /**
      * @inheritdoc
@@ -136,8 +156,25 @@ class ProjectMonitor extends Plugin
                 $event->permissions[] = [
                     'heading' => $this->getDisplayName(),
                     'permissions' => [
-                        self::PERMISSION_MANAGE => [
-                            'label' => Craft::t('project-monitor', 'Manage projects'),
+                        self::PERMISSION_VIEW => [
+                            'label' => Craft::t('project-monitor', 'View projects'),
+                            'info' => Craft::t('project-monitor', 'Allows viewing existing projects.'),
+                            'nested' => [
+                                self::PERMISSION_VIEW_STRINGS => [
+                                    'label' => Craft::t('project-monitor', 'View security strings'),
+                                    'info' => Craft::t('project-monitor', 'Allows seeing and changing the security string of each project.'),
+                                ],
+                                self::PERMISSION_CREATE => [
+                                    'label' => Craft::t('project-monitor', 'Create projects'),
+                                ],
+                                self::PERMISSION_SAVE => [
+                                    'label' => Craft::t('project-monitor', 'Save projects'),
+                                    'info' => Craft::t('project-monitor', 'Allows saving and reordering existing projects.'),
+                                ],
+                                self::PERMISSION_DELETE => [
+                                    'label' => Craft::t('project-monitor', 'Delete projects'),
+                                ],
+                            ],
                         ],
                     ],
                 ];
@@ -161,8 +198,8 @@ class ProjectMonitor extends Plugin
         // Use the chosen name
         $item['label'] = $this->getDisplayName();
 
-        // If the user can manage projects, link both screens
-        if (Project::currentUserCanManage()) {
+        // If the user can view projects, link both screens
+        if (Project::currentUserCan(self::PERMISSION_VIEW)) {
             $item['subnav'] = [
                 'projects' => ['label' => Craft::t('project-monitor', 'Projects'), 'url' => 'project-monitor/projects'],
                 'monitor'  => ['label' => Craft::t('project-monitor', 'Monitor'), 'url' => 'project-monitor'],
