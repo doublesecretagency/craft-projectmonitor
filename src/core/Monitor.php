@@ -13,11 +13,12 @@ namespace doublesecretagency\projectmonitor\core;
 
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
+use Throwable;
 
 /**
  * Queues, runs, stores and reads the pings of every project.
  *
- * Each version of Craft hands it a store, a queue and an HTTP client.
+ * Each version of Craft hands it a store, a queue, an HTTP client and its own health report.
  *
  * @since 1.0.0
  */
@@ -50,19 +51,26 @@ class Monitor
     private ?Releases $_releases;
 
     /**
+     * @var callable|null Returns this site's own health report.
+     */
+    private $_ownReport;
+
+    /**
      * @param Store $store Reads and writes the plugin's tables.
      * @param callable $dispatch Queues the job for a ping, given its ID.
      * @param callable $ownSecurityString Returns this site's own security string.
      * @param callable $client Returns the HTTP client which sends each ping.
      * @param Releases|null $releases Links each version to its release on GitHub.
+     * @param callable|null $ownReport Returns this site's own health report.
      */
-    public function __construct(Store $store, callable $dispatch, callable $ownSecurityString, callable $client, ?Releases $releases = null)
+    public function __construct(Store $store, callable $dispatch, callable $ownSecurityString, callable $client, ?Releases $releases = null, ?callable $ownReport = null)
     {
         $this->_store = $store;
         $this->_dispatch = $dispatch;
         $this->_ownSecurityString = $ownSecurityString;
         $this->_client = $client;
         $this->_releases = $releases;
+        $this->_ownReport = $ownReport;
     }
 
     /**
@@ -152,6 +160,15 @@ class Monitor
             'status'        => Pings::STATUS_PENDING,
             'dateRequested' => $now,
         ]);
+
+        // If it's this site's own project
+        if (!empty($project['isSelf'])) {
+            // Build the report right away
+            $this->_pingSelf($pingId);
+
+            // Return the ping ID
+            return $pingId;
+        }
 
         // Queue the job which does the actual ping
         ($this->_dispatch)($pingId);
@@ -284,7 +301,7 @@ class Monitor
         if ($payload && $this->_releases) {
             try {
                 $this->_releases->warm($payload);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 // Links are a nicety, never a reason to fail a ping
             }
         }
@@ -380,6 +397,36 @@ class Monitor
     // ========================================================================= //
 
     /**
+     * Ping this site's own project without leaving the site.
+     *
+     * Skips HTTP, the security string and the reply setting, since nothing is being answered.
+     *
+     * @param int $pingId
+     * @return void
+     */
+    private function _pingSelf(int $pingId): void
+    {
+        // Attempt to build the report
+        try {
+            // If there's no way to build it, bail
+            if (!$this->_ownReport) {
+                $this->completePing($pingId, null, null, Pings::ERROR_UNEXPECTED);
+                return;
+            }
+
+            // Get this site's health report
+            $report = ($this->_ownReport)();
+        } catch (Throwable $e) {
+            // Record the failure
+            $this->completePing($pingId, null, null, Pings::ERROR_UNEXPECTED, $e->getMessage());
+            return;
+        }
+
+        // Save the report
+        $this->completePing($pingId, null, $report);
+    }
+
+    /**
      * Get the reason a project can't be pinged.
      *
      * @param array $project
@@ -387,6 +434,11 @@ class Monitor
      */
     private function _problem(array $project): ?string
     {
+        // If it's this site's own project, it's always ready
+        if (!empty($project['isSelf'])) {
+            return null;
+        }
+
         // If there's no usable URL, flag it
         if (!Pings::endpointUrl($project['url'] ?? null)) {
             return Pings::ERROR_NO_URL;
@@ -394,8 +446,7 @@ class Monitor
 
         // If there's no security string, flag it
         if (!$this->securityString($project)) {
-            // This site's own project is missing this site's own setting
-            return (!empty($project['isSelf']) ? Pings::REPLY_NOT_CONFIGURED : Pings::ERROR_NO_SECURITY_STRING);
+            return Pings::ERROR_NO_SECURITY_STRING;
         }
 
         // It's ready

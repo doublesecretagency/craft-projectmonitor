@@ -129,12 +129,18 @@ class SettingsModelTest extends TestCase
         $this->assertMatchesRegularExpression("/forms\.autosuggestField\(\{[\s\S]{0,400}name: 'securityString',[\s\S]{0,200}suggestEnvVars: true,/", Source::raw('src/templates/_classic/settings.twig'));
     }
 
+    /**
+     * Both pages keep the instructions short and flag env-var support with a tip, the way Craft does.
+     */
     public function testBothPagesExplainTheEnvVar(): void
     {
-        $message = 'Pings must carry this string to get an answer. Set it to an environment variable, like `$PROJECTMONITOR_SECURITYSTRING`, and keep the value in your .env file.';
+        $classic = Source::raw('src/templates/_classic/settings.twig');
+        $native = Source::raw('src/native/SettingsUi.php');
 
-        $this->assertStringContainsString($message, Source::raw('src/templates/_classic/settings.twig'));
-        $this->assertStringContainsString($message, Source::raw('src/native/SettingsUi.php'));
+        $this->assertStringContainsString("instructions: 'Outside pings must carry this string to get an answer.'", $classic);
+        $this->assertStringContainsString("tip: 'This can be set to an environment variable.'", $classic);
+        $this->assertStringContainsString("instructions(t('Outside pings must carry this string to get an answer.'", $native);
+        $this->assertStringContainsString("->tip(t('This can be set to an environment variable.'", $native);
     }
 
 }

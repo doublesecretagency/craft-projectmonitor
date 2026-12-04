@@ -11,7 +11,7 @@ Project Monitor needs to be installed on **every site** involved, but not every 
 - **Lite** _(free)_ - Install it on each site you want to monitor.
 - **Pro** - Install it on the one site which runs the [monitor](/monitor/).
 
-When Pro is installed, the site adds itself as the first [project](/projects/). It will start keeping an eye on itself right away.
+When Pro is installed, the site adds itself as the first [project](/projects/). It will start keeping an eye on itself right away, no security string required.
 
 ## Requirements
 

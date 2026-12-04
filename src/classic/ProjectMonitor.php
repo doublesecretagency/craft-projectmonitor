@@ -24,6 +24,7 @@ use craft\services\Elements;
 use craft\services\UserPermissions;
 use craft\web\UrlManager;
 use doublesecretagency\projectmonitor\classic\DbStore;
+use doublesecretagency\projectmonitor\classic\Health;
 use doublesecretagency\projectmonitor\classic\jobs\PingProject;
 use doublesecretagency\projectmonitor\classic\Settings;
 use doublesecretagency\projectmonitor\core\Monitor;
@@ -247,7 +248,11 @@ class ProjectMonitor extends Plugin
                 static function (string $key, array $value, int $ttl) {
                     Craft::$app->getCache()->set($key, $value, $ttl);
                 }
-            )
+            ),
+            static function () {
+                // Build this site's own health report
+                return Health::compile();
+            }
         );
     }
 

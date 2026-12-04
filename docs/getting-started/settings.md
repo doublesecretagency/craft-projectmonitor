@@ -18,7 +18,9 @@ Both editions share the same settings.
 
 _string_ - Defaults to `'$PROJECTMONITOR_SECURITYSTRING'`.
 
-Pings must carry this string to get an answer. It must be **at least 16 characters**, using only **lowercase letters and digits**.
+Outside pings must carry this string to get an answer. It must be **at least 16 characters**, using only **lowercase letters and digits**.
+
+A Pro site doesn't need one to keep an eye on itself. The string only matters when another site pings this one.
 
 We highly recommend leaving this set to the environment variable, and keeping the actual value in your `.env` file:
 
@@ -36,7 +38,7 @@ Learn more about [setting up monitored sites...](/getting-started/monitored-site
 
 _bool_ - Defaults to `true`.
 
-Turn this off to stop sending this site's health report to Project Monitor. Any ping will be turned away with a [`replies_disabled`](/report-format#responses) answer.
+Respond to outside pings from Project Monitor on an authorized site. When this is off, any ping will be turned away with a [`replies_disabled`](/report-format#responses) answer. A Pro site will still keep an eye on itself.
 
 ## Plugin Name
 

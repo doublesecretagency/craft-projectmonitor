@@ -48,10 +48,17 @@ class MonitorTest extends TestCase
     /** @var string|null This site's own security string. */
     private ?string $own = 'ownownownownownown';
 
+    /** @var callable|null Builds this site's own report, or null to wire none. */
+    private $ownReport;
+
+    /** @var int How many times this site's own report was built. */
+    private int $ownReports = 0;
+
     protected function setUp(): void
     {
         $this->store = new MemoryStore();
         $this->responses = new MockHandler();
+        $this->ownReport = fn() => json_decode($this->reportJson(), true);
     }
 
     /**
@@ -68,7 +75,12 @@ class MonitorTest extends TestCase
             $this->store,
             fn(int $id) => $this->queued[] = $id,
             fn() => $this->own,
-            static fn() => new Client(['handler' => $stack])
+            static fn() => new Client(['handler' => $stack]),
+            null,
+            $this->ownReport ? function () {
+                $this->ownReports++;
+                return ($this->ownReport)();
+            } : null
         );
     }
 
@@ -125,10 +137,74 @@ class MonitorTest extends TestCase
         $self = $this->project(['isSelf' => true, 'securityString' => null]);
         $this->assertSame('ownownownownownown', $monitor->securityString($self));
 
-        // Without its own setting, this site's project names the missing setting
+    }
+
+    // ========================================================================= //
+    // Self-ping (built in the request, no HTTP)
+
+    public function testASelfPingBuildsTheReportInlineWithoutTheQueueOrHttp(): void
+    {
+        $self = $this->project(['isSelf' => true, 'securityString' => null]);
+
+        $pingId = $this->monitor()->queuePing($self);
+
+        $ping = $this->store->ping($pingId);
+        $this->assertSame([], $this->queued, 'A self-ping must never reach the queue.');
+        $this->assertSame([], $this->sent, 'A self-ping must never send an HTTP request.');
+        $this->assertSame(1, $this->ownReports);
+        $this->assertSame(Pings::STATUS_SUCCESS, $ping['status']);
+        $this->assertNull($ping['httpStatus']);
+        $this->assertSame('5.12.3', $ping['craftVersion']);
+        $this->assertSame('8.4.0', json_decode($ping['payload'], true)['php']['version']);
+    }
+
+    public function testASelfPingNeedsNoSecurityStringOrUrl(): void
+    {
+        // No own string, no URL: both used to block this site's own row
         $this->own = null;
+        $self = $this->project(['isSelf' => true, 'securityString' => null, 'url' => null]);
+        $monitor = $this->monitor();
+
+        $this->assertTrue($monitor->canPing($self));
         $pingId = $monitor->queuePing($self);
-        $this->assertSame(Pings::REPLY_NOT_CONFIGURED, $this->store->ping($pingId)['errorCode']);
+        $this->assertSame(Pings::STATUS_SUCCESS, $this->store->ping($pingId)['status']);
+    }
+
+    public function testASelfPingThatThrowsIsRecordedAsAnError(): void
+    {
+        $this->ownReport = static function () {
+            throw new \RuntimeException('Report exploded');
+        };
+        $self = $this->project(['isSelf' => true]);
+
+        $pingId = $this->monitor()->queuePing($self);
+
+        $ping = $this->store->ping($pingId);
+        $this->assertSame(Pings::STATUS_ERROR, $ping['status']);
+        $this->assertSame(Pings::ERROR_UNEXPECTED, $ping['errorCode']);
+        $this->assertSame('Report exploded', $ping['errorDetail']);
+    }
+
+    public function testASelfPingWithNoReportWiredIsRecordedAsAnError(): void
+    {
+        $this->ownReport = null;
+        $self = $this->project(['isSelf' => true]);
+
+        $pingId = $this->monitor()->queuePing($self);
+
+        $this->assertSame(Pings::ERROR_UNEXPECTED, $this->store->ping($pingId)['errorCode']);
+        $this->assertSame([], $this->queued);
+    }
+
+    public function testRemoteProjectsStillGoThroughTheQueue(): void
+    {
+        $remote = $this->project();
+
+        $pingId = $this->monitor()->queuePing($remote);
+
+        $this->assertSame([$pingId], $this->queued);
+        $this->assertSame(0, $this->ownReports);
+        $this->assertSame(Pings::STATUS_PENDING, $this->store->ping($pingId)['status']);
     }
 
     // ========================================================================= //

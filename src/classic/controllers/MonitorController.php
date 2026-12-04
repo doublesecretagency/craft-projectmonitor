@@ -11,6 +11,7 @@
 
 namespace doublesecretagency\projectmonitor\classic\controllers;
 
+use Craft;
 use craft\helpers\UrlHelper;
 use craft\web\Controller;
 use craft\web\View;
@@ -90,6 +91,11 @@ class MonitorController extends Controller
             throw new BadRequestHttpException('Project not found.');
         }
 
+        // If it's this site's own project, free the session while the report is built
+        if (!empty($project['isSelf'])) {
+            Craft::$app->getSession()->close();
+        }
+
         // Queue the ping
         $monitor->queuePing($project);
 
@@ -112,11 +118,19 @@ class MonitorController extends Controller
         // Get the monitor
         $monitor = ProjectMonitor::getInstance()->getMonitor();
 
+        // Get every enabled project
+        $projects = $monitor->getStore()->projects(true);
+
+        // If this site's own project is among them, free the session while its report is built
+        if (array_filter(array_column($projects, 'isSelf'))) {
+            Craft::$app->getSession()->close();
+        }
+
         // Initialize the list of pinged projects
         $pinged = [];
 
         // Loop through each enabled project
-        foreach ($monitor->getStore()->projects(true) as $project) {
+        foreach ($projects as $project) {
 
             // If it can't be pinged, skip
             if (!$monitor->canPing($project)) {
@@ -167,7 +181,7 @@ class MonitorController extends Controller
     private function _canManage(): bool
     {
         // Get the current user
-        $user = \Craft::$app->getUser();
+        $user = Craft::$app->getUser();
 
         // Return whether they may manage projects
         return ($user->getIsAdmin() || $user->checkPermission(ProjectMonitor::PERMISSION_MANAGE));

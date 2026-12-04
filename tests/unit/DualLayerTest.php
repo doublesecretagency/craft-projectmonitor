@@ -119,6 +119,20 @@ class DualLayerTest extends TestCase
         );
     }
 
+    /**
+     * Both layers hand the monitor this site's own report, so a self-ping never goes over HTTP.
+     */
+    public function testBothLayersWireTheirOwnReportIntoTheMonitor(): void
+    {
+        foreach (['src/classic/ProjectMonitor.php', 'src/native/ProjectMonitor.php'] as $path) {
+            $source = file_get_contents("{$this->root}/{$path}");
+            // Read only getMonitor(), up to the next method
+            $monitor = substr($source, strpos($source, 'function getMonitor('));
+            $monitor = substr($monitor, 0, strpos($monitor, 'public function', 10));
+            $this->assertStringContainsString('Health::compile()', $monitor, "{$path} must pass Health::compile() to the Monitor.");
+        }
+    }
+
     public function testTheVersionIsLeftForTagReleaseToBump(): void
     {
         $composer = json_decode(file_get_contents("{$this->root}/composer.json"), true);

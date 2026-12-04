@@ -61,7 +61,8 @@ class SettingsUi
                 Field::make(
                     t('Security String', category: 'project-monitor'),
                     Text::make('securityString')->monospace()->autocomplete(false)
-                )->instructions(t('Pings must carry this string to get an answer. Set it to an environment variable, like `$PROJECTMONITOR_SECURITYSTRING`, and keep the value in your .env file.', category: 'project-monitor'))
+                )->instructions(t('Outside pings must carry this string to get an answer.', category: 'project-monitor'))
+                    ->tip(t('This can be set to an environment variable.', category: 'project-monitor'))
             ),
             $this->field(
                 'replyToProjectMonitorPings',
@@ -69,7 +70,7 @@ class SettingsUi
                 Field::make(
                     t('Answer pings', category: 'project-monitor'),
                     Lightswitch::make('replyToProjectMonitorPings')
-                )->instructions(t('Turn this off to stop sending this site’s health report to Project Monitor.', category: 'project-monitor'))
+                )->instructions(t('Respond to outside pings from Project Monitor on an authorized site.', category: 'project-monitor'))
             ),
         ]);
     }

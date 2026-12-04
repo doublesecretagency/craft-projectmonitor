@@ -26,6 +26,7 @@ use doublesecretagency\projectmonitor\core\Releases;
 use doublesecretagency\projectmonitor\core\SecurityString;
 use doublesecretagency\projectmonitor\elements\Project;
 use doublesecretagency\projectmonitor\native\DbStore;
+use doublesecretagency\projectmonitor\native\Health;
 use doublesecretagency\projectmonitor\native\PingProject;
 use doublesecretagency\projectmonitor\native\Settings;
 use doublesecretagency\projectmonitor\native\SettingsUi;
@@ -212,6 +213,7 @@ class ProjectMonitor extends Plugin
                 static fn (string $key) => Cache::get($key),
                 static fn (string $key, array $value, int $ttl) => Cache::put($key, $value, $ttl),
             ),
+            static fn () => Health::compile(),
         );
     }
 
