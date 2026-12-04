@@ -336,10 +336,10 @@ class MonitorTest extends TestCase
         $missing = $this->project(['name' => 'No string', 'securityString' => null]);
         $monitor->queuePing($ready);
 
-        $rows = $monitor->rows([$ready, $missing], static fn(int $id) => "/edit/{$id}");
+        $rows = $monitor->rows([$ready, $missing]);
 
         $this->assertSame('www.acme.test', $rows[0]['host']);
-        $this->assertSame("/edit/{$ready['id']}", $rows[0]['editUrl']);
+        $this->assertArrayNotHasKey('editUrl', $rows[0]);
         $this->assertTrue($rows[0]['canPing']);
         $this->assertTrue($rows[0]['pending']);
         $this->assertNull($rows[0]['problem']);

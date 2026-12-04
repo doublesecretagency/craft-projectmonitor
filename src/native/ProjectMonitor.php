@@ -144,8 +144,8 @@ class ProjectMonitor extends Plugin
         // If the user can manage projects, link both screens
         if (Project::currentUserCanManage()) {
             $item->subnav([
-                'monitor'  => (new NavItem())->label(t('Monitor', category: 'project-monitor'))->href($this->handle),
                 'projects' => (new NavItem())->label(t('Projects', category: 'project-monitor'))->href("{$this->handle}/projects"),
+                'monitor'  => (new NavItem())->label(t('Monitor', category: 'project-monitor'))->href($this->handle),
             ]);
         }
 

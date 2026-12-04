@@ -141,14 +141,8 @@ class MonitorController
      */
     private function rows(array $projects): array
     {
-        // Whether the user can manage projects
-        $canManage = Gate::allows(ProjectMonitor::PERMISSION_MANAGE);
-
         // Return the rows
-        return ProjectMonitor::getInstance()->getMonitor()->rows(
-            $projects,
-            static fn (int $id) => ($canManage ? cp_url("project-monitor/projects/{$id}") : null),
-        );
+        return ProjectMonitor::getInstance()->getMonitor()->rows($projects);
     }
 
     /**

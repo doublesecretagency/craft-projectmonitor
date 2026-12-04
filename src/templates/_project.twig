@@ -93,13 +93,7 @@
 
 <div class="pm-project" data-project-id="{{ project.id }}" data-pending="{{ row.pending ? 1 : 0 }}">
     <div class="pm-bar">
-        <div class="pm-name">
-            {% if row.editUrl %}
-                <a href="{{ row.editUrl }}">{{ project.name }}</a>
-            {% else %}
-                {{ project.name }}
-            {% endif %}
-        </div>
+        <div class="pm-name">{{ project.name }}</div>
 
         <div class="pm-leds{{ stale ? ' pm-stale' }}">
             {% for key, led in leds %}

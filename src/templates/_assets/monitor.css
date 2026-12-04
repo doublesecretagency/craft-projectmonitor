@@ -40,6 +40,20 @@
         0 1px 2px rgba(15, 23, 42, .06);
 }
 
+/* Round the outer corners of the stack */
+.pm-project:first-child,
+.pm-project:first-child > .pm-bar {
+    border-start-start-radius: 5px;
+    border-start-end-radius: 5px;
+}
+
+.pm-project:last-child,
+.pm-project:last-child > .pm-bar:has(+ .pm-details[hidden]),
+.pm-project:last-child > .pm-details {
+    border-end-start-radius: 5px;
+    border-end-end-radius: 5px;
+}
+
 /* A satin aluminum plate: name, LEDs, last check, Ping and the details toggle */
 .pm-bar {
     display: grid;
@@ -60,14 +74,6 @@
     font-weight: 700;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.pm-name a {
-    color: inherit;
-}
-
-.pm-name a:hover {
-    text-decoration: underline;
 }
 
 .pm-checked {
@@ -239,9 +245,14 @@
 
 /* Details, under the plate */
 .pm-details {
-    padding: 18px 20px;
+    padding: 20px;
     border-block-start: 1px solid rgba(15, 23, 42, .08);
     background: var(--white, #fff);
+}
+
+/* The last note keeps no gap below it */
+.pm-panel > .pm-callout:last-child {
+    margin-block-end: 0 !important;
 }
 
 /* Raw JSON runs full width, so its toggle can sit under the row's chevron */

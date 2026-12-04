@@ -340,10 +340,9 @@ class Monitor
      * Get everything the monitor table shows for a set of projects.
      *
      * @param array[] $projects
-     * @param callable $editUrl Returns the edit URL of a project, given its ID.
      * @return array
      */
-    public function rows(array $projects, callable $editUrl): array
+    public function rows(array $projects): array
     {
         // Get the latest pings of each project
         $latest = $this->getLatest(array_map(static function ($project) {
@@ -364,7 +363,6 @@ class Monitor
             $rows[] = [
                 'project'       => $project,
                 'host'          => Pings::host($project['url'] ?? null),
-                'editUrl'       => $editUrl((int) $project['id']),
                 'canPing'       => $this->canPing($project),
                 'problem'       => Pings::errorMessage($this->_problem($project)),
                 'ping'          => $ping,

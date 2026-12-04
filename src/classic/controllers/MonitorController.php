@@ -195,13 +195,8 @@ class MonitorController extends Controller
      */
     private function _rows(array $projects): array
     {
-        // Whether the user can manage projects
-        $canManage = $this->_canManage();
-
         // Return the rows
-        return ProjectMonitor::getInstance()->getMonitor()->rows($projects, static function (int $id) use ($canManage) {
-            return ($canManage ? UrlHelper::cpUrl("project-monitor/projects/{$id}") : null);
-        });
+        return ProjectMonitor::getInstance()->getMonitor()->rows($projects);
     }
 
     /**

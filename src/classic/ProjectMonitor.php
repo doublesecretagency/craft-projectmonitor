@@ -164,8 +164,8 @@ class ProjectMonitor extends Plugin
         // If the user can manage projects, link both screens
         if (Project::currentUserCanManage()) {
             $item['subnav'] = [
-                'monitor'  => ['label' => Craft::t('project-monitor', 'Monitor'), 'url' => 'project-monitor'],
                 'projects' => ['label' => Craft::t('project-monitor', 'Projects'), 'url' => 'project-monitor/projects'],
+                'monitor'  => ['label' => Craft::t('project-monitor', 'Monitor'), 'url' => 'project-monitor'],
             ];
         }
 

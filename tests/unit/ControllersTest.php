@@ -269,10 +269,14 @@ class ControllersTest extends TestCase
         $this->assertStringContainsString('array_filter($monitor->getStore()->projects(true), $monitor->canPing(...))', Source::method($this->nativeMonitor, 'pingAll'));
     }
 
-    public function testBothLayersLinkProjectsOnlyForManagers(): void
+    /**
+     * Project names on the monitor are plain text (2026-12-04), so neither layer builds edit links.
+     */
+    public function testMonitorNamesArePlainText(): void
     {
-        $this->assertStringContainsString('($canManage ? UrlHelper::cpUrl("project-monitor/projects/{$id}") : null)', Source::method($this->classicMonitor, '_rows'));
-        $this->assertStringContainsString('($canManage ? cp_url("project-monitor/projects/{$id}") : null)', Source::method($this->nativeMonitor, 'rows'));
+        $this->assertStringContainsString('->rows($projects);', Source::method($this->classicMonitor, '_rows'));
+        $this->assertStringContainsString('->rows($projects);', Source::method($this->nativeMonitor, 'rows'));
+        $this->assertStringContainsString('<div class="pm-name">{{ project.name }}</div>', Source::code('src/templates/_project.twig'));
     }
 
     public function testTheClassicMonitorUrlsPointAtRealActions(): void
