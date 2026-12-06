@@ -86,11 +86,8 @@ class MonitorController
         // Get the monitor
         $monitor = $this->plugin()->getMonitor();
 
-        // Get every enabled project which can be pinged
-        $projects = array_values(array_filter($monitor->getStore()->projects(true), $monitor->canPing(...)));
-
-        // Queue each ping
-        array_map($monitor->queuePing(...), $projects);
+        // Queue a ping of every enabled project
+        $projects = $monitor->queuePings($monitor->getStore()->projects(true));
 
         // Return the refreshed rows
         return new JsonResponse(['rows' => $this->renderRows($projects)]);

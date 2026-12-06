@@ -211,9 +211,14 @@
         // Disable the button while sending
         button.disabled = true;
 
-        // If it's a project's button, show its spinner right away
+        // Get the project's ping slot, if it's a project's button
         const slot = button.closest('.pm-ping-slot');
-        slot?.classList.add('pm-busy');
+
+        // Show the spinner right away, on every pingable project for Ping All
+        const slots = slot
+            ? [slot]
+            : Array.from(list.querySelectorAll('.pm-ping:not(:disabled)')).map((b) => b.closest('.pm-ping-slot'));
+        slots.forEach((s) => s.classList.add('pm-busy'));
 
         // Attempt to queue the pings
         try {
@@ -226,9 +231,9 @@
             // Watch for the pings to finish
             startPolling();
         } catch (e) {
-            // Put the button back
+            // Put the buttons back
+            slots.filter((s) => s.isConnected).forEach((s) => s.classList.remove('pm-busy'));
             if (slot?.isConnected) {
-                slot.classList.remove('pm-busy');
                 button.disabled = false;
             }
 

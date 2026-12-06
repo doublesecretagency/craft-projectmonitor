@@ -263,10 +263,15 @@ class ControllersTest extends TestCase
         $this->assertSame($classic[1], $native[1]);
     }
 
-    public function testBothPingAllCallsSkipProjectsWhichCannotBePinged(): void
+    /**
+     * Skipping and ordering (self report last) live in Monitor::queuePings(), tested in MonitorTest.
+     */
+    public function testBothPingAllCallsGoThroughQueuePings(): void
     {
-        $this->assertMatchesRegularExpression('/if \(!\$monitor->canPing\(\$project\)\) \{\s*continue;\s*\}/', Source::method($this->classicMonitor, 'actionPingAll'));
-        $this->assertStringContainsString('array_filter($monitor->getStore()->projects(true), $monitor->canPing(...))', Source::method($this->nativeMonitor, 'pingAll'));
+        $this->assertStringContainsString('$monitor->queuePings($projects)', Source::method($this->classicMonitor, 'actionPingAll'));
+        $this->assertStringContainsString('$monitor->queuePings($monitor->getStore()->projects(true))', Source::method($this->nativeMonitor, 'pingAll'));
+        $this->assertStringNotContainsString('->queuePing(', Source::method($this->classicMonitor, 'actionPingAll'));
+        $this->assertStringNotContainsString('->queuePing(', Source::method($this->nativeMonitor, 'pingAll'));
     }
 
     /**

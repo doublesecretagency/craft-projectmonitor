@@ -166,6 +166,37 @@ class Monitor
     }
 
     /**
+     * Queue a ping of every project which can be pinged.
+     *
+     * This site's own report is built last, so it doesn't hold up the others.
+     *
+     * @param array[] $projects
+     * @return array[] The projects which were pinged, in their original order.
+     */
+    public function queuePings(array $projects): array
+    {
+        // Get the projects which can be pinged
+        $pinged = array_values(array_filter($projects, [$this, 'canPing']));
+
+        // Queue the other sites first
+        foreach ($pinged as $project) {
+            if (empty($project['isSelf'])) {
+                $this->queuePing($project);
+            }
+        }
+
+        // Then build this site's own report
+        foreach ($pinged as $project) {
+            if (!empty($project['isSelf'])) {
+                $this->queuePing($project);
+            }
+        }
+
+        // Return the pinged projects
+        return $pinged;
+    }
+
+    /**
      * Whether a project is ready to be pinged.
      *
      * @param array $project

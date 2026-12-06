@@ -127,24 +127,8 @@ class MonitorController extends Controller
             Craft::$app->getSession()->close();
         }
 
-        // Initialize the list of pinged projects
-        $pinged = [];
-
-        // Loop through each enabled project
-        foreach ($projects as $project) {
-
-            // If it can't be pinged, skip
-            if (!$monitor->canPing($project)) {
-                continue;
-            }
-
-            // Queue the ping
-            $monitor->queuePing($project);
-
-            // Add it to the list
-            $pinged[] = $project;
-
-        }
+        // Queue every ping
+        $pinged = $monitor->queuePings($projects);
 
         // Return the refreshed rows
         return $this->asJson(['rows' => $this->_renderRows($pinged)]);

@@ -200,6 +200,41 @@ class MonitorTest extends TestCase
     }
 
     // ========================================================================= //
+    // queuePings() (Ping All)
+
+    public function testPingAllQueuesEveryOtherSiteBeforeBuildingTheSelfReport(): void
+    {
+        // The self-project comes first in the list, as it does on the monitor
+        $self = $this->project(['isSelf' => true, 'accessKey' => null]);
+        $a = $this->project(['name' => 'A']);
+        $b = $this->project(['name' => 'B']);
+
+        // When the self report is built, both remote pings must already be queued
+        $queuedWhenSelfBuilt = null;
+        $this->ownReport = function () use (&$queuedWhenSelfBuilt) {
+            $queuedWhenSelfBuilt = count($this->queued);
+            return json_decode($this->reportJson(), true);
+        };
+
+        $pinged = $this->monitor()->queuePings([$self, $a, $b]);
+
+        $this->assertSame(2, $queuedWhenSelfBuilt, 'The self report must be built after the other sites are queued.');
+        $this->assertSame(1, $this->ownReports);
+        $this->assertSame([$self['id'], $a['id'], $b['id']], array_column($pinged, 'id'), 'Pinged projects keep their original order.');
+    }
+
+    public function testPingAllSkipsProjectsThatCantBePinged(): void
+    {
+        $ready = $this->project();
+        $missingKey = $this->project(['accessKey' => null]);
+
+        $pinged = $this->monitor()->queuePings([$ready, $missingKey]);
+
+        $this->assertSame([$ready['id']], array_column($pinged, 'id'));
+        $this->assertCount(1, $this->queued);
+    }
+
+    // ========================================================================= //
     // runPing()
 
     public function testASuccessfulPingStoresTheReportAndItsColumns(): void
