@@ -147,6 +147,18 @@ class PingsTest extends TestCase
         $this->assertSame(Pings::REPLY_DISABLED, Pings::errorCode(403, ['error' => Pings::REPLY_DISABLED]));
     }
 
+    public function testCraftsOwnJsonErrorDoesNotPassForThePlugins(): void
+    {
+        // A site without the plugin can answer a JSON request with Craft's own 404 body
+        $this->assertSame('http_404', Pings::errorCode(404, ['error' => 'Page not found.']));
+        $this->assertSame('http_500', Pings::errorCode(500, ['error' => 'Internal Server Error']));
+        $this->assertSame('http_404', Pings::errorCode(404, ['error' => '']));
+
+        // Codes from older or newer versions of the plugin still come through
+        $this->assertSame('invalid_security_string', Pings::errorCode(403, ['error' => 'invalid_security_string']));
+        $this->assertSame('something_new', Pings::errorCode(400, ['error' => 'something_new']));
+    }
+
     public function testA200ThatIsNotAReportIsUnexpected(): void
     {
         // e.g. a password wall or a maintenance page

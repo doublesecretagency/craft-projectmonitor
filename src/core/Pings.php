@@ -170,8 +170,8 @@ class Pings
      */
     public static function errorCode(int $httpStatus, ?array $json): ?string
     {
-        // If the site named its own error, use it
-        if (is_string($json['error'] ?? null) && '' !== $json['error']) {
+        // If the plugin named its own error, use it (Craft's own JSON errors are prose, not codes)
+        if (is_string($json['error'] ?? null) && preg_match('/^[a-z][a-z0-9_]*$/', $json['error'])) {
             return $json['error'];
         }
 
