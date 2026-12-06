@@ -396,6 +396,14 @@ class Project extends Element
         parent::setAttributesFromRequest($values);
     }
 
+    /**
+     * Adds Craft's "Create and add another" to the save menu.
+     */
+    public function createAnother(): ?self
+    {
+        return new static();
+    }
+
     public function canDuplicate(User $user): bool
     {
         return false;

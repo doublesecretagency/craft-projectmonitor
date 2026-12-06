@@ -288,6 +288,7 @@ class DualLayerTest extends TestCase
             'posted string needs view strings' => ["if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {\n            unset(\$values['accessKey']);"],
             'exports need view strings' => ["if (!static::currentUserCan(ProjectMonitor::PERMISSION_VIEW_KEYS)) {\n            return [];"],
             'no drafts' => ['public function canCreateDrafts(User $user): bool'],
+            'create and add another' => ["public function createAnother(): ?self\n    {\n        return new static();\n    }"],
             'edit url' => ['"project-monitor/projects/{$this->id}"'],
             'appended when new' => ['appendToRoot($this->structureId, $this)'],
             'self stores no string' => ['$this->accessKey = null;'],

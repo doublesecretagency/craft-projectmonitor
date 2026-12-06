@@ -515,6 +515,16 @@ class Project extends Element
     }
 
     /**
+     * Adds Craft's "Create and add another" to the save menu.
+     *
+     * @inheritdoc
+     */
+    public function createAnother(): ?self
+    {
+        return new static();
+    }
+
+    /**
      * @inheritdoc
      */
     public function canDuplicate(User $user): bool
