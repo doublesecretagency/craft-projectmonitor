@@ -57,10 +57,10 @@
 /* A satin aluminum plate: name, LEDs, last check, Ping and the details toggle */
 .pm-bar {
     display: grid;
-    grid-template-columns: minmax(140px, 220px) 1fr auto auto auto;
+    grid-template-columns: minmax(140px, 220px) 1fr auto auto;
     align-items: center;
     gap: 10px 24px;
-    padding: 10px 12px 10px 20px;
+    padding: 6px 12px 6px 20px;
     background:
         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
         linear-gradient(180deg, #f4f6f8 0%, #e3e7eb 100%);
@@ -92,42 +92,10 @@
     background: var(--gray-050, #f3f7fc);
 }
 
-/* Chevron which opens the details, pointing left when closed and down when open */
-.pm-expand {
-    flex-shrink: 0;
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    cursor: pointer;
-}
-
-.pm-expand::before {
-    content: "";
-    display: block;
-    width: 10px;
-    height: 10px;
-    margin: auto;
-    border-block-end: 2.5px solid #4b5563;
-    border-inline-end: 2.5px solid #4b5563;
-    transform: translateX(2px) rotate(135deg);
-    transition: transform .2s ease-out;
-}
-
-.pm-expand[aria-expanded="true"]::before {
-    transform: translateY(-2px) rotate(45deg);
-}
-
-.pm-expand:hover {
-    background: rgba(15, 23, 42, .06);
-}
-
 /* On narrow screens, the LEDs get their own line */
 @media (max-width: 900px) {
     .pm-bar {
-        grid-template-columns: 1fr auto auto auto;
+        grid-template-columns: 1fr auto auto;
     }
 
     .pm-leds {
@@ -248,6 +216,14 @@
     padding: 20px;
     border-block-start: 1px solid rgba(15, 23, 42, .08);
     background: var(--white, #fff);
+    box-shadow: inset 0 3px 3px -1px rgba(15, 23, 42, .22);
+}
+
+/* Shaded at the bottom too, except in the last row */
+.pm-project:not(:last-child) > .pm-details {
+    box-shadow:
+        inset 0 3px 3px -1px rgba(15, 23, 42, .22),
+        inset 0 -2px 2px -1px rgba(15, 23, 42, .16);
 }
 
 /* The last note keeps no gap below it */
@@ -519,11 +495,54 @@
     color: var(--light-text-color, #596673);
 }
 
-/* LEDs, each with a tooltip on hover or focus */
+/* LEDs on a brushed nickel plate, a brighter metal than the bar; clicking it opens the details */
 .pm-leds {
     display: flex;
     flex-wrap: wrap;
+    justify-self: start;
     gap: 6px 18px;
+    margin: 0;
+    padding: 5px 14px;
+    border: 1px solid rgba(15, 23, 42, .14);
+    border-radius: 8px;
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .35) 0 1px, transparent 1px 3px),
+        linear-gradient(180deg, #ffffff 0%, #f3f5f7 45%, #e9edf0 100%);
+    box-shadow:
+        inset 0 1px 0 #fff,
+        inset 0 -1px 0 rgba(15, 23, 42, .06),
+        0 1px 2px rgba(15, 23, 42, .08);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: box-shadow .15s ease-out, border-color .15s ease-out;
+}
+
+/* A faint glow on hover */
+.pm-leds:hover {
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .35) 0 1px, transparent 1px 3px),
+        linear-gradient(180deg, #ffffff 0%, #f6f9fc 45%, #eef3f8 100%);
+}
+
+.pm-leds:focus-visible {
+    outline: none;
+    box-shadow:
+        inset 0 1px 0 #fff,
+        0 0 0 2px var(--link-color, #2563eb);
+}
+
+/* Gently backlit while the details are open */
+.pm-leds[aria-expanded="true"] {
+    border-color: rgba(59, 130, 246, .35);
+    background:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .35) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at 50% 50%, #f5f9ff 0%, #e6f0fc 100%);
+    box-shadow:
+        inset 0 1px 0 #fff,
+        inset 0 0 8px rgba(96, 165, 250, .22),
+        0 1px 2px rgba(15, 23, 42, .08);
 }
 
 /* Dimmed when carried over from an older ping */
@@ -546,12 +565,6 @@
     font-size: 13px;
     font-weight: 500;
     letter-spacing: .01em;
-    cursor: default;
-    outline: none;
-}
-
-.pm-led-item:focus-visible {
-    box-shadow: 0 0 0 2px var(--link-color, #2563eb);
 }
 
 .pm-led {
@@ -567,8 +580,7 @@
     transition: box-shadow .2s ease-out;
 }
 
-.pm-led-item:hover .pm-led,
-.pm-led-item:focus-visible .pm-led {
+.pm-led-item:hover .pm-led {
     box-shadow:
         0 0 0 1px color-mix(in srgb, var(--led) 70%, #000 30%),
         0 0 10px 3px var(--glow);
@@ -600,8 +612,7 @@
     pointer-events: none;
 }
 
-.pm-led-item:hover .pm-led-tip,
-.pm-led-item:focus-visible .pm-led-tip {
+.pm-led-item:hover .pm-led-tip {
     opacity: 1;
     visibility: visible;
     transform: none;

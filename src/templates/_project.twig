@@ -95,15 +95,22 @@
     <div class="pm-bar">
         <div class="pm-name">{{ project.name }}</div>
 
-        <div class="pm-leds{{ stale ? ' pm-stale' }}">
+        {# The LED plate opens and closes the details #}
+        <button
+            type="button"
+            class="pm-leds pm-expand{{ stale ? ' pm-stale' }}"
+            aria-expanded="false"
+            aria-controls="{{ detailsId }}"
+            title="{{ 'Show details'|t('project-monitor') }}"
+            aria-label="{{ 'Show details for {name}'|t('project-monitor', {name: project.name}) }}"
+        >
             {% for key, led in leds %}
-                {% set tipId = "pm-led-#{project.id}-#{key}" %}
-                <span class="pm-led-item" tabindex="0" aria-describedby="{{ tipId }}">
+                <span class="pm-led-item">
                     <span class="pm-led pm-led-{{ led.color }}"></span>{{ led.label }}
-                    <span class="pm-led-tip" role="tooltip" id="{{ tipId }}">{{ led.tip }}</span>
+                    <span class="pm-led-tip" aria-hidden="true">{{ led.tip }}</span>
                 </span>
             {% endfor %}
-        </div>
+        </button>
 
         <div class="pm-checked">
             {% if row.pending %}
@@ -134,15 +141,6 @@
             >{{ 'Ping'|t('project-monitor') }}</button>
             <span class="pm-spinner" role="status" aria-label="{{ 'Pinging'|t('project-monitor') }}"></span>
         </div>
-
-        <button
-            type="button"
-            class="pm-expand"
-            aria-expanded="false"
-            aria-controls="{{ detailsId }}"
-            title="{{ 'Show details'|t('project-monitor') }}"
-            aria-label="{{ 'Show details for {name}'|t('project-monitor', {name: project.name}) }}"
-        ></button>
     </div>
     <div id="{{ detailsId }}" class="pm-details" hidden>
             <div class="pm-panel">

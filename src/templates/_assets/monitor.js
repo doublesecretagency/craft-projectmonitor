@@ -95,9 +95,46 @@
     // ========================================================================= //
 
     /**
+     * Slide a details drawer open or closed.
+     */
+    const slideDetails = (details, open, animate) => {
+        // Note where a slide already running had reached, then stop it
+        const now = details.hidden ? null : getComputedStyle(details);
+        const from = now
+            ? {height: now.height, paddingTop: now.paddingTop, paddingBottom: now.paddingBottom}
+            : {height: '0px', paddingTop: '0px', paddingBottom: '0px'};
+        details.pmSlide?.cancel();
+
+        // Show it, so its full size can be measured
+        details.hidden = false;
+
+        // Without animation, just show or hide it
+        if (!animate) {
+            details.hidden = !open;
+            return;
+        }
+
+        // Slide the height and padding together, so it closes all the way
+        const full = getComputedStyle(details);
+        const to = open
+            ? {height: `${details.offsetHeight}px`, paddingTop: full.paddingTop, paddingBottom: full.paddingBottom}
+            : {height: '0px', paddingTop: '0px', paddingBottom: '0px'};
+        details.style.overflow = 'hidden';
+        details.pmSlide = details.animate([from, to], {duration: 220, easing: 'ease-out', fill: 'forwards'});
+
+        // When it finishes, settle into the final state before letting go of the last frame
+        details.pmSlide.onfinish = () => {
+            details.hidden = !open;
+            details.style.overflow = '';
+            details.pmSlide.cancel();
+            details.pmSlide = null;
+        };
+    };
+
+    /**
      * Open or close a project's details.
      */
-    const toggleDetails = (button, open) => {
+    const toggleDetails = (button, open, animate = true) => {
         // Get the details row
         const details = document.getElementById(button.getAttribute('aria-controls'));
 
@@ -106,8 +143,8 @@
             return;
         }
 
-        // Show or hide the details
-        details.hidden = !open;
+        // Slide the drawer, unless motion is unwanted
+        slideDetails(details, open, animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
         // Update the toggle
         button.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -144,9 +181,9 @@
             // Swap in the new rows
             current.replaceWith(fresh);
 
-            // If the details were open, reopen them
+            // If the details were open, reopen them without sliding
             if (wasOpen) {
-                toggleDetails(fresh.querySelector('.pm-expand'), true);
+                toggleDetails(fresh.querySelector('.pm-expand'), true, false);
             }
         });
     };
