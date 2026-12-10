@@ -16,6 +16,7 @@ namespace doublesecretagency\projectmonitor\native;
 use CraftCms\Cms\Cms;
 use CraftCms\Cms\Edition;
 use CraftCms\Cms\Support\Api;
+use CraftCms\Cms\Support\Facades\Deprecator;
 use CraftCms\Cms\Support\Facades\Plugins;
 use CraftCms\Cms\Support\Facades\Updates;
 use CraftCms\Cms\Update\Data\Update;
@@ -51,6 +52,7 @@ class Health
                 'plugins' => static fn () => static::plugins(),
                 'updates' => static fn () => static::updates(),
                 'queue'   => static fn () => static::queue(),
+                'deprecations' => static fn () => ['total' => Deprecator::getTotalLogs()],
             ],
             static function (string $key, Throwable $e): void {
                 Log::warning("Unable to gather the \"{$key}\" health stats: {$e->getMessage()}");

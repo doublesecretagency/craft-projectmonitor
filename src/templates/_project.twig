@@ -64,6 +64,18 @@
     {% endif %}
 {% endif %}
 
+{# Each available update, gathered into tags at the top of the monitor #}
+{% set updateTags = [] %}
+{% if report and not updatesUnknown %}
+    {% if cmsUpdate.latest ?? null %}
+        {% set updateTags = updateTags|merge([{key: 'craft', name: 'Craft', version: cmsUpdate.latest}]) %}
+    {% endif %}
+    {% for update in pluginUpdateList|filter(u => u.latest ?? null) %}
+        {% set plugin = (report.plugins ?? [])|filter(p => (p.handle ?? null) == update.handle)|first %}
+        {% set updateTags = updateTags|merge([{key: 'plugin', name: plugin.name ?? update.handle, version: update.latest}]) %}
+    {% endfor %}
+{% endif %}
+
 {# The queue: failed jobs, then pending or running ones #}
 {% set queue = report.queue ?? null %}
 {% set queueFailed = queue.failed ?? 0 %}
@@ -81,17 +93,32 @@
     {% set queueLed = {color: 'green', tip: 'The queue is empty.'|t('project-monitor')} %}
 {% endif %}
 
+{# Deprecation warnings logged by the site #}
+{% set deprecations = report.deprecations.total ?? null %}
+{% if not report %}
+    {% set deprecationsLed = {color: 'off', tip: noReport} %}
+{% elseif report.deprecations is not defined %}
+    {% set deprecationsLed = {color: 'off', tip: 'Update Project Monitor on the site to see its deprecation warnings.'|t('project-monitor')} %}
+{% elseif deprecations is null %}
+    {% set deprecationsLed = {color: 'off', tip: 'The site couldn’t read its deprecation warnings.'|t('project-monitor')} %}
+{% elseif deprecations %}
+    {% set deprecationsLed = {color: 'yellow', tip: 'Deprecations: {count} logged.'|t('project-monitor', {count: deprecations})} %}
+{% else %}
+    {% set deprecationsLed = {color: 'green', tip: 'No deprecation warnings.'|t('project-monitor')} %}
+{% endif %}
+
 {# PHP and the database aren't graded yet, so their LEDs stay off #}
 {% set leds = {
     craft: {label: 'Craft'}|merge(craftLed),
     plugins: {label: 'Plugins'|t('project-monitor')}|merge(pluginsLed),
     queue: {label: 'Queue'|t('project-monitor')}|merge(queueLed),
+    deprecations: {label: 'Deprecations'|t('project-monitor')}|merge(deprecationsLed),
     php: {label: 'PHP', color: 'off', tip: (report.php.version ?? null) ? 'PHP {version}. Support status isn’t checked yet.'|t('project-monitor', {version: report.php.version}) : noReport},
     db: {label: report.db.driver ?? 'MySQL', color: 'off', tip: (report.db.driver ?? null) ? '{driver} {version}. Support status isn’t checked yet.'|t('project-monitor', {driver: report.db.driver, version: report.db.version ?? ''}) : noReport},
     os: {label: 'Unix', color: 'off', tip: 'Not monitored yet.'|t('project-monitor')},
 } %}
 
-<div class="pm-project" data-project-id="{{ project.id }}" data-pending="{{ row.pending ? 1 : 0 }}">
+<div class="pm-project" data-project-id="{{ project.id }}" data-pending="{{ row.pending ? 1 : 0 }}" data-name="{{ project.name }}" data-updates="{{ updateTags|json_encode }}">
     <div class="pm-bar">
         <div class="pm-name">{{ project.name }}</div>
 

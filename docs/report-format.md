@@ -81,6 +81,9 @@ A health report might look something like this...
         "reserved": 1,
         "failed": 0
     },
+    "deprecations": {
+        "total": 0
+    },
     "errors": []
 }
 ```
@@ -153,6 +156,12 @@ This will be `null` if the site doesn't use Craft's database queue.
 - `delayed` - Jobs delayed until later.
 - `reserved` - Jobs currently running.
 - `failed` - Jobs which have failed.
+
+### `deprecations`
+
+_object_|_null_ - Deprecation warnings logged by the site.
+
+- `total` - Number of deprecation warnings in the site's log.
 
 ### `errors`
 

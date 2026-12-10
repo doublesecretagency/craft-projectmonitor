@@ -26,6 +26,7 @@ Each row is one enabled project, in the same order as your [projects list](/proj
 | **Plugins**         | How many plugins are installed. _(hidden by default)_                    |
 | **Updates**         | How many updates are available. See [updates](#updates) below.           |
 | **Queue**           | How many jobs are pending, and how many have failed.                     |
+| **Deprecations**    | How many deprecation warnings the site has logged.                       |
 | **Project Monitor** | The version of Project Monitor on that site. _(hidden by default)_       |
 | **Last Pinged**     | When the project was last pinged.                                        |
 

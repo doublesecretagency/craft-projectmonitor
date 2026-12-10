@@ -617,3 +617,85 @@
     visibility: visible;
     transform: none;
 }
+
+/* Every available update, as tags above the list */
+.pm-update-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.pm-update-tags[hidden] {
+    display: none;
+}
+
+/* Blue for "available", over 6:1 */
+.pm-update-tag {
+    position: relative;
+    padding: 3px 12px;
+    border: 1px solid #bfd4f6;
+    border-radius: 999px;
+    background: #e8f0fd;
+    color: #1d4ed8;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pm-update-tag:hover {
+    border-color: #93b4ec;
+}
+
+/* The active filter, white on blue, over 6:1 */
+.pm-update-tag[aria-pressed="true"] {
+    border-color: #1d4ed8;
+    background: #1d4ed8;
+    color: #fff;
+}
+
+.pm-update-tags li {
+    display: flex;
+}
+
+.pm-project[hidden] {
+    display: none;
+}
+
+.pm-update-tag:focus-visible {
+    outline: 2px solid var(--link-color, #2563eb);
+    outline-offset: 2px;
+}
+
+/* The projects needing the update, below the tag */
+.pm-update-tip {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    z-index: 10;
+    width: max-content;
+    max-width: 320px;
+    padding: 6px 10px;
+    white-space: pre-line;
+    border-radius: 6px;
+    background: #1f2937;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.4;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-2px);
+    transition: opacity .12s, transform .12s, visibility .12s;
+    pointer-events: none;
+}
+
+.pm-update-tag:hover .pm-update-tip,
+.pm-update-tag:focus-visible .pm-update-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}

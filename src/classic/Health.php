@@ -44,6 +44,7 @@ class Health
                 'plugins' => static function () { return static::plugins(); },
                 'updates' => static function () { return static::updates(); },
                 'queue'   => static function () { return static::queue(); },
+                'deprecations' => static function () { return ['total' => Craft::$app->getDeprecator()->getTotalLogs()]; },
             ],
             static function (string $key, Throwable $e) {
                 Craft::warning("Unable to gather the \"{$key}\" health stats: {$e->getMessage()}", __METHOD__);

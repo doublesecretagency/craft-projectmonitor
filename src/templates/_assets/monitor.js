@@ -152,6 +152,98 @@
     };
 
     /**
+     * Gather every project's available updates into tags above the list.
+     */
+    let activeTag = null;
+
+    const renderUpdateTags = () => {
+        // Get the tag container
+        const container = document.querySelector('.pm-update-tags');
+
+        // If missing, bail
+        if (!container) {
+            return;
+        }
+
+        // Group the updates by name and version
+        const tags = new Map();
+
+        // Loop through each project
+        list.querySelectorAll('.pm-project').forEach((row) => {
+            // Get the project's updates
+            let updates = [];
+            try {
+                updates = JSON.parse(row.dataset.updates || '[]');
+            } catch (e) {}
+
+            // Add the project to each update's tag
+            updates.forEach((update) => {
+                const id = `${update.key}|${update.name}|${update.version}`;
+                if (!tags.has(id)) {
+                    tags.set(id, {...update, id, projects: []});
+                }
+                tags.get(id).projects.push({id: row.dataset.projectId, name: row.dataset.name});
+            });
+        });
+
+        // Craft first, newest version first, then plugins by how many projects need them
+        const sorted = Array.from(tags.values()).sort((a, b) => {
+            if (a.key !== b.key) {
+                return (a.key === 'craft') ? -1 : 1;
+            }
+            if (a.key === 'craft') {
+                return b.version.localeCompare(a.version, undefined, {numeric: true});
+            }
+            return (b.projects.length - a.projects.length) || a.name.localeCompare(b.name);
+        });
+
+        // If the active tag no longer exists, clear it
+        if (activeTag && !sorted.some((tag) => tag.id === activeTag)) {
+            activeTag = null;
+        }
+
+        // Build each tag, with its projects in a tooltip
+        container.replaceChildren(...sorted.map((tag) => {
+            const item = document.createElement('li');
+
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'pm-update-tag';
+            button.dataset.tag = tag.id;
+            button.setAttribute('aria-pressed', (tag.id === activeTag) ? 'true' : 'false');
+            button.textContent = `${tag.name} ${tag.version}`;
+
+            const tip = document.createElement('span');
+            tip.className = 'pm-update-tip';
+            tip.textContent = tag.projects.map((project) => project.name).join('\n');
+            button.append(' ', tip);
+
+            item.append(button);
+            return item;
+        }));
+
+        // Hide the container when everything is up to date
+        container.hidden = !sorted.length;
+
+        // Show only the projects of the active tag, or every project
+        const shown = activeTag ? new Set(tags.get(activeTag).projects.map((project) => project.id)) : null;
+        list.querySelectorAll('.pm-project').forEach((row) => {
+            row.hidden = !!shown && !shown.has(row.dataset.projectId);
+        });
+    };
+
+    // Clicking a tag filters the list to its projects, clicking it again shows them all
+    document.querySelector('.pm-update-tags')?.addEventListener('click', (event) => {
+        const button = event.target.closest('.pm-update-tag');
+        if (!button) {
+            return;
+        }
+        activeTag = (activeTag === button.dataset.tag) ? null : button.dataset.tag;
+        renderUpdateTags();
+        document.querySelector(`.pm-update-tag[data-tag="${CSS.escape(button.dataset.tag)}"]`)?.focus();
+    });
+
+    /**
      * Swap a project for a freshly rendered copy.
      */
     const replaceRows = (rows) => {
@@ -186,6 +278,9 @@
                 toggleDetails(fresh.querySelector('.pm-expand'), true, false);
             }
         });
+
+        // Refresh the update tags
+        renderUpdateTags();
     };
 
     /**
@@ -306,6 +401,9 @@
     if (pingAllButton) {
         pingAllButton.addEventListener('click', () => ping(list.dataset.pingAllUrl, {}, pingAllButton));
     }
+
+    // Show the available updates
+    renderUpdateTags();
 
     // If any pings were already running, watch them
     if (list.querySelector('.pm-project[data-pending="1"]')) {

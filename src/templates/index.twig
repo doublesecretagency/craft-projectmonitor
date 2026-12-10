@@ -20,6 +20,9 @@
 
     <p class="pm-notice" role="alert" hidden></p>
 
+    {# Every available update across all projects, filled in by the script #}
+    <ul class="pm-update-tags" aria-label="{{ 'Available updates'|t('project-monitor') }}" hidden></ul>
+
     {% if rows is empty %}
         <div class="zilch pm-empty">
             <p>{{ 'No projects yet.'|t('project-monitor') }}</p>
